@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PaperReel · 论文串烧 — 把 daily-paper-reader 的每日论文做成短视频</title>
+  <meta name="description" content="PaperReel：基于 daily-paper-reader 的论文短视频串烧 Demo。抖音/红果式竖屏连刷、口语化讲解、歌曲版、AI 生成脚本、成本测算与 API 选型。">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <button class="brand" data-goto="reel" aria-label="回到串烧">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg></span>
+      <span class="bt">PaperReel</span>
+      <span class="bz">论文串烧</span>
+    </button>
+    <nav class="tabs" aria-label="视图">
+      <button class="tab on" data-view="reel">串烧</button>
+      <button class="tab" data-view="pipeline">流水线 &amp; 成本</button>
+      <button class="tab" data-view="api">API 选型</button>
+    </nav>
+    <div class="top-right">
+      <span class="rec"><i></i>数据源</span>
+      <a href="https://github.com/ziwenhahaha/daily-paper-reader" target="_blank" rel="noopener">daily-paper-reader ↗</a>
+      <span class="sep">×</span>
+      <a href="https://arxiv.org" target="_blank" rel="noopener">arXiv ↗</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= 串烧 ================= -->
+    <section id="view-reel" class="view on">
+      <aside class="guide" aria-label="节目导读">
+        <div class="guide-kicker"><span class="rec"><i></i>DAILY PAPER REEL</span><span id="guideDate"></span></div>
+        <h1 class="guide-title">把每天的论文，<br>刷成短视频。</h1>
+        <p class="guide-sub">一个研究方向 = 一季短剧，一篇论文 = 一集。每天三分钟，上滑连刷。</p>
+        <div class="guide-stats" id="guideStats"></div>
+        <div class="guide-label"><span>节目单</span><span>按专辑追更</span></div>
+        <div class="ep-strip"></div>
+        <div class="guide-keys">
+          <span><kbd>↑</kbd><kbd>↓</kbd> 换一篇</span>
+          <span><kbd>空格</kbd> 暂停</span>
+          <span><kbd>←</kbd><kbd>→</kbd> 切镜头</span>
+          <span>双击 点赞</span>
+        </div>
+      </aside>
+
+      <div class="reel-side">
+        <div class="phone-wrap" id="phoneWrap">
+          <div class="phone">
+            <div class="screen" id="screen">
+              <div class="coord">
+                <div class="slides" id="slides"></div>
+                <div class="start-layer" id="startLayer" role="button" tabindex="0" aria-label="开始连刷">
+                  <div class="sl-brand"><i></i>DAILY PAPER REEL</div>
+                  <div class="sl-title">论文串烧</div>
+                  <div class="sl-slogan">一个方向，一季短剧。<br>一篇论文，一集。</div>
+                  <div class="sl-play" data-icon="play" data-size="34" data-fill="1"></div>
+                  <div class="sl-t">点击开始连刷</div>
+                  <div class="sl-s">系统语音解说 · 生成式配乐 · 上滑换下一篇</div>
+                  <div class="sl-next" id="slNext"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="reel-help">↑ ↓ 换一篇 · 空格 暂停 · ← → 切镜头 · 双击 点赞</div>
+      </div>
+
+      <!-- ================= 创作台 ================= -->
+      <aside class="studio" id="studio" aria-label="创作台">
+        <div class="st-head">
+          <div class="st-eyebrow">
+            <span id="stAlbum">—</span>
+            <div class="st-tools">
+              <button id="btnLyrics" class="btn ghost sm" title="把这一集唱出来"><span data-icon="music" data-size="14"></span><span id="btnLyricsTx">歌曲版</span></button>
+              <button id="setMute" class="mini wide" title="配乐静音">静音</button>
+              <button class="st-close" id="studioClose" aria-label="关闭创作台" data-icon="close" data-size="18"></button>
+            </div>
+          </div>
+          <h2 id="stTitleZh">—</h2>
+          <div id="stTitleEn" class="st-en"></div>
+          <div class="st-chips" id="stChips"></div>
+        </div>
+        <div class="st-tabs">
+          <button data-tab="script" class="on">脚本</button>
+          <button data-tab="paper">论文</button>
+          <button data-tab="episodes">剧集</button>
+          <button data-tab="make">制作</button>
+          <button data-tab="settings">设置</button>
+        </div>
+        <div class="st-body">
+          <section data-pane="script" class="on">
+            <div class="st-row">
+              <span class="st-stats">解说 <b id="stChars">0</b> 字 · 约 <b id="stSecs">0</b> 秒 · <b id="stSceneCount">0</b> 镜</span>
+              <div class="btns"><button id="btnRewrite" class="btn sm"><span data-icon="spark" data-size="14"></span>AI 重写本集</button></div>
+            </div>
+            <div class="ai-status" id="aiStatus" role="status"></div>
+            <div class="hint" id="songHint"></div>
+            <ol id="stScenes" class="scene-list"></ol>
+            <div class="hint">解说词可直接编辑，改动在失焦后同步到画面。</div>
+          </section>
+          <section data-pane="paper">
+            <div id="paperBody" class="paper-body"></div>
+          </section>
+          <section data-pane="episodes">
+            <div class="hint">点任意一集直接跳过去，按专辑分组，与左侧「节目单」同步。</div>
+            <div class="ep-strip"></div>
+          </section>
+          <section data-pane="make">
+            <div class="mk-card">
+              <div class="mk-no">01</div>
+              <h3>从 daily-paper-reader 导入今日精读</h3>
+              <p>输入任意 DPR 站点地址（GitHub Pages 允许跨域读取），自动抓取最新一天的精读/速读论文，用速览四宫格生成「速览」剧集并加入串烧。无需 API Key。</p>
+              <input id="dprSite" class="in" placeholder="https://用户名.github.io/daily-paper-reader">
+              <div class="row"><label>最多导入 <select id="dprLimit"><option>3</option><option selected>6</option><option>10</option></select> 篇</label><button id="btnDprImport" class="btn">导入并生成串烧</button></div>
+            </div>
+            <div class="mk-card">
+              <div class="mk-no">02</div>
+              <h3>粘贴 arXiv 链接，现场生成一集</h3>
+              <p>需要本地 <code>serve.py</code> 代理 arXiv，并在「设置」里配置大模型 API Key：先补写速览四宫格，再写分镜脚本。</p>
+              <input id="arxivInput" class="in" placeholder="https://arxiv.org/abs/2612.04357 或 2612.04357">
+              <div class="row"><span class="hint">约 ¥0.02 / 集</span><button id="btnArxiv" class="btn">生成这一集</button></div>
+            </div>
+            <div class="mk-card">
+              <div class="mk-no">03</div>
+              <h3>导出与发布</h3>
+              <p>Demo 在浏览器内实时渲染。生产环境建议把同一份分镜 JSON 交给 Remotion 渲染成 1080×1920 MP4，或生成剪映草稿人工终审后发布。详见「流水线 &amp; 成本」。</p>
+              <button class="btn ghost" data-goto="pipeline">查看流水线与成本 <span data-icon="arrowRight" data-size="14"></span></button>
+            </div>
+          </section>
+          <section data-pane="settings">
+            <div class="set-group">
+              <h3>解说声音</h3>
+              <select id="setVoice" class="in"></select>
+              <div class="hint" id="voiceHint"></div>
+              <label class="range">语速 <b id="setRateVal">1.00×</b><input id="setRate" type="range" min="0.8" max="1.3" step="0.05"></label>
+              <div class="toggles">
+                <label><input id="setCaps" type="checkbox"> 字幕</label>
+                <label><input id="setBgm" type="checkbox"> 背景音乐</label>
+                <label><input id="setAutoplay" type="checkbox"> 自动连播</label>
+              </div>
+            </div>
+            <div class="set-group">
+              <h3>AI 接口 <span class="hint-inline">用于「AI 重写 / 写歌 / arXiv 生成」</span></h3>
+              <label class="fld">服务商<select id="aiProvider" class="in">
+                <option value="deepseek">DeepSeek（推荐）</option><option value="zhipu">智谱 GLM</option><option value="dashscope">通义千问 · 百炼</option><option value="siliconflow">硅基流动</option><option value="custom">自定义（OpenAI 兼容）</option>
+              </select></label>
+              <label class="fld">Base URL<input id="aiBase" class="in" placeholder="https://api.deepseek.com"></label>
+              <label class="fld">模型名<input id="aiModel" class="in" list="aiModels" placeholder="deepseek-flash"><datalist id="aiModels"></datalist></label>
+              <label class="fld">API Key<input id="aiKey" class="in" type="password" placeholder="sk-…"></label>
+              <div class="hint" id="aiNote"></div>
+              <div class="row"><span class="hint">Key 只存本机浏览器</span><div class="btns"><button id="btnAiTest" class="btn ghost sm">测试连接</button><button id="btnAiSave" class="btn sm">保存</button></div></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+      <button class="studio-toggle" id="studioToggle"><span data-icon="sliders" data-size="16"></span>创作台</button>
+    </section>
+
+    <!-- ================= 流水线 ================= -->
+    <section id="view-pipeline" class="view">
+      <div class="page-head">
+        <div class="page-kicker"><span class="rec"><i></i>PIPELINE</span><span>01 / 02</span></div>
+        <h1>从论文到短视频 · 全自动流水线</h1>
+        <p>前两步 <b>daily-paper-reader 已经做好</b>；PaperReel 负责把它的产出变成视频。所有价格为 2026-12-03 核实，美元按 1 : 7.1 估算。</p>
+      </div>
+      <div class="pipe-layout">
+        <div class="pipe-left"><div id="stageList" class="stage-list"></div></div>
+        <div class="pipe-right">
+          <div class="card">
+            <div class="card-head"><h3>成本测算</h3>
+              <div class="presets"><button class="preset" data-preset="mvp">极简 MVP</button><button class="preset on" data-preset="std">标准量产</button><button class="preset" data-preset="vip">豪华 VIP 版</button></div>
+            </div>
+            <div class="grid2">
+              <label class="range">每天发布 <b id="inPerDayVal"></b><input id="inPerDay" type="range" min="1" max="100"></label>
+              <label class="range">单条时长 <b id="inDurVal"></b><input id="inDur" type="range" min="45" max="240" step="5"></label>
+              <label class="fld">配音<select id="inTts" class="in"><option value="browser">系统语音（Demo）</option><option value="cosy">CosyVoice2 · ¥0.05/千字符</option><option value="deepseek">DeepSeek TTS · $0.45/万字</option><option value="mm_turbo">MiniMax speech-2.8-turbo</option><option value="mm_hd">MiniMax speech-2.8-hd</option></select></label>
+              <label class="fld">封面图<select id="inCover" class="in"><option value="none">不用 AI 封面</option><option value="qwen">Qwen-Image · ¥0.30</option><option value="zimage">Z-Image-Turbo · ¥0.10</option></select></label>
+              <label class="range">AI 镜头 / 条 <b id="inShotsVal"></b><input id="inShots" type="range" min="0" max="4"></label>
+              <label class="fld">镜头模型<select id="inBroll" class="in"><option value="mm_lite">MiniMax H3-Lite · $0.04/秒</option><option value="mm_fast">MiniMax H3-Highspeed · $0.06/秒</option><option value="sd_mini">Seedance 2.0 mini · ¥2.48/5秒</option><option value="sd_fast">Seedance 2.0 fast · ¥4.00/5秒</option></select></label>
+              <label class="range">歌曲版占比 <b id="inSongVal"></b><input id="inSong" type="range" min="0" max="100" step="10"></label>
+              <label class="fld">渲染<select id="inRender" class="in"><option value="browser">浏览器端（Demo）</option><option value="remotion">Remotion</option><option value="ffmpeg">FFmpeg 自部署</option><option value="json2video">JSON2Video 托管</option></select></label>
+            </div>
+            <div class="pv-big"><span>单条成本</span><b id="pvTotal">—</b><small id="pvDur"></small></div>
+            <div id="breakdown" class="breakdown"></div>
+            <div class="pv-row">月成本 <b id="pvMonth">—</b><span>每千条 <b id="pvK">—</b></span></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>变现测算</h3><span class="hint-inline">免费串烧引流 → VIP 精讲 / 整季专辑</span></div>
+            <div class="grid2">
+              <label class="range">每条平均播放 <b id="inPlaysVal"></b><input id="inPlays" type="range" min="1000" max="1000000" step="1000"></label>
+              <label class="range">付费转化率 <b id="inConvVal"></b><input id="inConv" type="range" min="0.5" max="10" step="0.5"></label>
+              <label class="range">VIP 月费 <b id="inVipVal"></b><input id="inVip" type="range" min="9" max="199" step="1"></label>
+              <label class="range">平台分成 <b id="inCpmVal"></b><input id="inCpm" type="range" min="0" max="10" step="1"></label>
+            </div>
+            <div class="m-grid">
+              <div><small>月播放</small><b id="mPlays">—</b></div>
+              <div><small>月独立观众</small><b id="mViewers">—</b></div>
+              <div><small>VIP 收入</small><b id="mVip">—</b></div>
+              <div><small>平台分成</small><b id="mShare">—</b></div>
+            </div>
+            <div class="pv-big"><span>月净利</span><b id="mNet" class="pos">—</b><small id="mBE"></small></div>
+            <div class="hint">独立观众按「每 8 次播放 = 1 人」粗估；平台分成各平台差异很大，请按实际调整。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= API 选型 ================= -->
+    <section id="view-api" class="view">
+      <div class="page-head">
+        <div class="page-kicker"><span class="rec"><i></i>API STACK</span><span>02 / 02</span></div>
+        <h1>API 选型：靠谱、便宜、能商用</h1>
+        <p>原则：优先官方 API，少用转售；每一段都给「推荐 + 备选」。带 ✓ 的为今日从官方页面核实的价格。</p>
+      </div>
+      <div class="rec-stack card">
+        <h3>推荐组合（国内 · 一人团队）</h3>
+        <div class="rec-row"><span class="rec-k">脚本 + 配音</span><b>DeepSeek</b><span>一个 Key 全流程，flash 模型一集脚本约 ¥0.015，TTS 限时 $0.225/万字符</span></div>
+        <div class="rec-row"><span class="rec-k">配音（升级）</span><b>MiniMax speech-2.8</b><span>音质与情绪最好；追求性价比用硅基流动 CosyVoice2（¥0.05/千字符）</span></div>
+        <div class="rec-row"><span class="rec-k">画面</span><b>模板动效 + 论文原图</b><span>零边际成本且准确；封面用 Qwen-Image（¥0.3/张），氛围镜头用 MiniMax H3-Lite（$0.04/秒）</span></div>
+        <div class="rec-row"><span class="rec-k">音乐</span><b>版权曲库 / 生成式垫乐</b><span>歌曲版：MiniMax Music 3 开源权重自部署，或 Suno / Mureka（核实商用条款）</span></div>
+        <div class="rec-row"><span class="rec-k">渲染</span><b>Remotion</b><span>≤3 人团队免费；GitHub Actions 里跑，和 daily-paper-reader 同一套基建</span></div>
+      </div>
+      <div class="api-toolbar"><div id="apiFilter" class="fchips"></div><span class="hint" id="apiCount"></span></div>
+      <div class="card table-card">
+        <table class="api-table">
+          <thead><tr><th>环节</th><th>服务</th><th>价格</th><th>来源</th><th>备注</th><th></th></tr></thead>
+          <tbody id="apiBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/tts.js"></script>
+  <script src="js/bgm.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/gen.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/pipeline.js"></script>
+  <script src="js/studio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
