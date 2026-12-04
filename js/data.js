@@ -1,24 +1,30 @@
 /* ============================================================
- * PaperReel · 内容数据
+ * 宇宙狗 · 内容数据
  * ------------------------------------------------------------
- * 每个「剧集」= 一篇论文的 60~100 秒口语化讲解。
- * 字段对齐 daily-paper-reader 论文页的 frontmatter（Step 4 速览 + Step 6 精读）：
+ * 一个「星球」= 一个研究方向；每个「剧集」= 一篇论文的 60~100 秒口语化讲解。
  *   title_zh / evidence / tldr / motivation / method / result / conclusion
- * scenes[].n = 解说词（给 TTS），scenes[].v = 画面参数（给渲染器）
+ *   scenes[].n = 解说词（给语音合成），scenes[].v = 画面参数（给分镜渲染器）
+ *   lyrics = 歌曲版歌词（可选）
  * ============================================================ */
 
 const ALBUMS = {
   llm: {
-    id: 'llm', title: '大模型是怎么炼成的', sub: '从 Transformer 到推理模型',
-    color: '#6C8CFF', color2: '#B388FF', glow: 'rgba(108,140,255,.45)', emoji: '🧠', glyph: '炼', ink: '#fff',
+    id: 'llm', title: '大模型是怎么炼成的', sub: '从 Transformer 到思维链',
+    color: '#7C8CFF', color2: '#B7A6FF', ink: '#fff',
+    planet: ['#B9C2FF', '#5B6BFF', '#141A5E'],
+    blurb: '注意力、规模定律、RLHF、思维链——大模型的四个关键节点。',
   },
   paint: {
     id: 'paint', title: 'AI 是怎么学会画画的', sub: 'GAN → 扩散 → Stable Diffusion',
-    color: '#FF8A5B', color2: '#FFD36E', glow: 'rgba(255,138,91,.45)', emoji: '🎨', glyph: '画', ink: '#1B1206',
+    color: '#FF9A62', color2: '#FFD36E', ink: '#1B1206',
+    planet: ['#FFD2B0', '#F0622C', '#4A1706'],
+    blurb: '从 GAN 的猫鼠游戏，到扩散模型一步步把噪点变成高清图。',
   },
   today: {
-    id: 'today', title: '今日新鲜论文', sub: '2026-12-03 · 来自 arXiv',
-    color: '#2ED3B7', color2: '#7BE0AD', glow: 'rgba(46,211,183,.45)', emoji: '📰', glyph: '新', ink: '#06201A',
+    id: 'today', title: '今日新鲜论文', sub: 'arXiv 新论文 · 每日更新',
+    color: '#4FE3C1', color2: '#A8F5DD', ink: '#06201A',
+    planet: ['#C3FFF0', '#13B493', '#05352D'],
+    blurb: '刚刚发布的新工作，当天讲给你听。',
   },
 };
 
@@ -28,9 +34,8 @@ const S = (t, n, v = {}) => ({ t, n, v });
 const EPISODES = [
   /* ===================== 专辑一：大模型是怎么炼成的 ===================== */
   {
-    // 本集的 evidence / tldr / motivation / method / result / conclusion 直接取自
-    // daily-paper-reader 生成的论文页 docs/201706/12/1706.03762v1-attention-is-all-you-need.md；
-    // 解说词（scenes[].n）为 PaperReel 自行撰写。
+    // 本集的 evidence / tldr / motivation / method / result / conclusion 取自
+    // daily-paper-reader 生成的论文页（1706.03762v1）；解说词为宇宙狗自行撰写。
     id: 'transformer', album: 'llm', ep: 1, source: 'handwritten',
     title_zh: '注意力即一切', title_en: 'Attention Is All You Need',
     arxiv: '1706.03762', year: 2017, venue: 'NeurIPS 2017', org: 'Google',
@@ -58,7 +63,7 @@ const EPISODES = [
         from: 7, to: [1, 10], note: '“it” 应该关注谁？',
       }),
       S('figure', '整张架构图里，没有循环，没有卷积，全靠注意力。这也是标题那句狂言：注意力，即一切。', {
-        src: 'assets/figures/fig-001.webp', caption: '论文 Figure 1 · daily-paper-reader 自动提取', origin: 'top',
+        src: 'assets/figures/fig-001.webp', caption: '论文原图 · Figure 1', origin: 'top',
       }),
       S('figure', '拆开看，核心是多头注意力：同一个句子，从好几个角度同时看。', {
         src: 'assets/figures/fig-003.webp', caption: '论文 Figure 2 · Multi-Head Attention', origin: 'center',

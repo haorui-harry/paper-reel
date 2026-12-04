@@ -1,0 +1,13 @@
+{
+  "name": "宇宙狗 · 论文串烧",
+  "short_name": "宇宙狗",
+  "description": "刷论文，像刷短视频一样。",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#05060F",
+  "theme_color": "#05060F",
+  "lang": "zh-CN",
+  "icons": [{ "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

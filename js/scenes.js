@@ -1,9 +1,8 @@
 /* ============================================================
- * PaperReel · 分镜渲染器
+ * 宇宙狗 · 分镜渲染器
  * ------------------------------------------------------------
- * 每个分镜 = 一个 DOM 片段 + CSS 动画。坐标系统一为 390×844（手机竖屏）。
+ * 每个分镜 = 一个 DOM 片段 + CSS 动画，坐标稿高 844、按舞台等比缩放。
  * 渲染器返回 { el, start(), stop() }，start/stop 负责定时器与 canvas。
- * 新增画面类型：在 Scenes.map 里加一项即可。
  * ============================================================ */
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
@@ -227,7 +226,7 @@ const Scenes = {
 
   counter(sc) {
     const v = sc.v, dec = v.decimals || 0;
-    const num = h('div', { class: 'num' }, '0');
+    const num = h('div', { class: 'num-big' }, '0');
     const el = h('div', { class: 'sc sc-counter' },
       v.pre ? h('div', { class: 'label', style: dly(0.05) }, v.pre) : null,
       h('div', { class: 'nrow' }, num, v.unit ? h('span', { class: 'unit', style: dly(1.4) }, v.unit) : null),
@@ -258,7 +257,7 @@ const Scenes = {
     const v = sc.v;
     const img = h('img', { alt: 'paper figure', style: `transform-origin:${v.origin === 'top' ? '50% 0%' : '50% 50%'}` });
     const el = h('div', { class: 'sc sc-figure' }, h('div', { class: 'fig-card', style: dly(0.1) }, img), h('div', { class: 'fig-cap', style: dly(0.8) }, v.caption || ''));
-    img.addEventListener('error', () => { img.replaceWith(h('div', { class: 'fig-ph', html: icon('image', 44) + '<span>论文配图</span>' })); });
+    img.addEventListener('error', () => { img.replaceWith(h('div', { class: 'fig-ph', html: icon('doc', 40) + '<span>论文配图</span>' })); });
     img.src = v.src;
     return { el };
   },
@@ -288,7 +287,7 @@ const Scenes = {
     const el = h('div', { class: 'sc sc-outro' },
       h('div', { class: 'label', style: dly(0.05) }, next ? (next.album !== ep.album ? '下一专辑' : '下一集') : '关注追更'),
       h('div', { class: 'teaser', style: dly(0.2) },
-        h('div', { class: 'cover' }, alb.glyph || alb.emoji),
+        h('span', { class: 'orb', style: `--p1:${alb.planet[0]};--p2:${alb.planet[1]};--p3:${alb.planet[2]}` }),
         h('div', { class: 'tmeta' }, h('div', { class: 'ttitle' }, next ? next.title_zh : (ep.teaser ? ep.teaser.title : '明天见')), next ? h('div', { class: 'tsub' }, alb.title) : h('div', { class: 'tsub' }, alb.title)),
         h('div', { class: 'ring' }, svgEl('svg', { viewBox: '0 0 36 36' }, svgEl('circle', { cx: 18, cy: 18, r: 15.5, class: 'rbg' }), svgEl('circle', { cx: 18, cy: 18, r: 15.5, class: 'rfg' })))),
       h('div', { class: 'tnote', style: dly(1.0) }, next ? '自动连播中 · 上滑跳过' : '点赞关注，养成每天刷论文的习惯'));

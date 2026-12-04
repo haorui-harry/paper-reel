@@ -1,5 +1,7 @@
 /* ============================================================
- * PaperReel · 通用工具
+ * 宇宙狗 · 通用工具 + 自绘图标集
+ * 图标全部围绕「宇宙狗」主题手绘：点赞是爱心、稍后看是骨头、
+ * 分享是火箭、星球是带环行星、「我的」是宇航头盔。
  * ============================================================ */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -16,7 +18,7 @@ function h(tag, attrs, ...children) {
       else el.setAttribute(k, v);
     }
   }
-  for (const c of children.flat()) {
+  for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
     el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
   }
@@ -32,14 +34,16 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const lerp = (a, b, t) => a + (b - a) * t;
 
 function hash(str) {
   let x = 2166136261;
-  for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
+  for (let i = 0; i < String(str).length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
   return x >>> 0;
 }
 
 function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
 
 /** 把解说词切成字幕短句，返回 {t, s, e}（s/e 为在原文中的字符区间，左闭右开） */
 function splitPhrases(text) {
@@ -82,100 +86,76 @@ function splitPhrases(text) {
 
 /** 本地存储（带前缀） */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('paperreel:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('paperreel:' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+  get(k, d) { try { const v = localStorage.getItem('cosmodog:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('cosmodog:' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
 };
 
-function toast(msg, ms = 2400) {
-  let el = $('#toast');
-  if (!el) { el = h('div', { id: 'toast', class: 'toast' }); document.body.appendChild(el); }
+function toast(msg, ms = 2200) {
+  const el = $('#toast');
+  if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-/** 从模型输出里稳健地抠出 JSON */
-function extractJSON(text) {
-  if (!text) return null;
-  let s = String(text).trim();
-  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fence) s = fence[1].trim();
-  try { return JSON.parse(s); } catch (e) { /* continue */ }
-  const a = s.indexOf('{'), b = s.lastIndexOf('}');
-  if (a >= 0 && b > a) {
-    const cand = s.slice(a, b + 1);
-    try { return JSON.parse(cand); } catch (e) { /* continue */ }
-    try { return JSON.parse(cand.replace(/,\s*([}\]])/g, '$1')); } catch (e) { /* continue */ }
-  }
-  return null;
-}
+/** 秒数 -> m:ss；大数 -> 1.2w */
+function fmtDur(sec) { return Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0'); }
+function fmtCount(n) { return n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, '') + 'w' : String(n); }
 
-/** 极简 frontmatter 解析器：兼容 daily-paper-reader 生成的论文 md */
-function parseFrontmatter(md) {
-  const m = md.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
-  if (!m) return { meta: {}, body: md };
-  const meta = {};
-  const lines = m[1].split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const mm = lines[i].match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
-    if (!mm) continue;
-    const key = mm[1];
-    let val = mm[2];
-    if (val === '|' || val === '>') {
-      const buf = [];
-      while (i + 1 < lines.length && /^\s+/.test(lines[i + 1])) buf.push(lines[++i].trim());
-      val = buf.join(' ');
-    } else if (/^".*"$/.test(val)) {
-      try { val = JSON.parse(val); } catch (e) { val = val.slice(1, -1); }
-    } else if (/^\[.*\]$/.test(val)) {
-      try { val = JSON.parse(val.replace(/'/g, '"')); } catch (e) { /* keep raw */ }
-    }
-    meta[key] = val;
-  }
-  return { meta, body: m[2] };
-}
+function todayKey(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dayDiff(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 
 function arxivAbsUrl(id) { return 'https://arxiv.org/abs/' + String(id || '').replace(/v\d+$/, ''); }
 function arxivPdfUrl(id) { return 'https://arxiv.org/pdf/' + id; }
 
-/* ---------- 线性图标：界面一律用 SVG，不用 emoji ---------- */
-const ICON_PATHS = {
-  heart: 'M20.4 4.9a5.3 5.3 0 0 0-7.5 0l-.9.9-.9-.9a5.3 5.3 0 1 0-7.5 7.5l.9.9 7.5 7.5 7.5-7.5.9-.9a5.3 5.3 0 0 0 0-7.5z',
-  comment: 'M21 11.6a8.3 8.3 0 0 1-8.5 8.2 8.7 8.7 0 0 1-3.7-.8L3 21l2-5.6A8.2 8.2 0 1 1 21 11.6z',
-  bookmark: 'M19 21l-7-5.2L5 21V5.5A2.5 2.5 0 0 1 7.5 3h9A2.5 2.5 0 0 1 19 5.5z',
-  share: 'M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V12',
-  play: 'M7.5 4.8v14.4L19.5 12z',
-  pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
-  chevronUp: 'M6 15l6-6 6 6',
-  chevronDown: 'M6 9l6 6 6-6',
-  plus: 'M12 5v14M5 12h14',
-  check: 'M20 6.5L9.5 17 4 11.5',
-  music: 'M9.5 17.5V5.5l10-2v12M9.5 17.5a2.8 2.8 0 1 1-2.8-2.8h2.8M19.5 15.5a2.8 2.8 0 1 1-2.8-2.8h2.8',
-  spark: 'M12 2.5l2 5.7 5.7 2-5.7 2-2 5.7-2-5.7-5.7-2 5.7-2z',
-  arrowRight: 'M5 12h13M13 6.5l5.5 5.5L13 17.5',
-  arrowLeft: 'M19 12H6M11.5 6.5L6 12l5.5 5.5',
-  close: 'M6 6l12 12M18 6L6 18',
-  trash: 'M4.5 7h15M9.5 7V4.8A1.3 1.3 0 0 1 10.8 3.5h2.4a1.3 1.3 0 0 1 1.3 1.3V7M6.5 7l.8 12.2a1.5 1.5 0 0 0 1.5 1.3h6.4a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10 11v5.5M14 11v5.5',
-  sliders: 'M3 7h18M3 12h18M3 17h18M15 7m-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M8 12m-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M17 17m-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0',
-  image: 'M4.5 5.5h15v13h-15zM4.5 14.5l4.3-4.3 3.7 3.7 2.8-2.8 4.2 4.2M9 9.4h.01',
+/* ---------- 图标集 ---------- */
+const CUT = '#0B0D1C'; // 实心图标上的「镂空」色，与舞台底色一致
+const L = (inner) => `<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+const F = (inner) => `<g fill="currentColor">${inner}</g>`;
+const ICONS = {
+  // 线性（界面控件）
+  search: L('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+  sound: L('<path d="M4.5 9.5v5h3l3.7 3.4a.7.7 0 0 0 1.2-.5v-10.8a.7.7 0 0 0-1.2-.5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+  mute: L('<path d="M4.5 9.5v5h3l3.7 3.4a.7.7 0 0 0 1.2-.5v-10.8a.7.7 0 0 0-1.2-.5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.6 9.6l4.8 4.8M20.4 9.6l-4.8 4.8"/>'),
+  loop: L('<path d="M4.5 11.5a5 5 0 0 1 5-5h8.5"/><path d="M15.5 3.8l2.7 2.7-2.7 2.7"/><path d="M19.5 12.5a5 5 0 0 1-5 5H6"/><path d="M8.5 20.2l-2.7-2.7 2.7-2.7"/>'),
+  full: L('<path d="M4.5 9V6a1.5 1.5 0 0 1 1.5-1.5h3M15 4.5h3A1.5 1.5 0 0 1 19.5 6v3M19.5 15v3a1.5 1.5 0 0 1-1.5 1.5h-3M9 19.5H6A1.5 1.5 0 0 1 4.5 18v-3"/>'),
+  close: L('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  up: L('<path d="M6 14.5l6-6 6 6"/>'),
+  down: L('<path d="M6 9.5l6 6 6-6"/>'),
+  left: L('<path d="M14.5 6l-6 6 6 6"/>'),
+  right: L('<path d="M9.5 6l6 6-6 6"/>'),
+  pause: L('<path d="M8.5 5.5v13M15.5 5.5v13"/>'),
+  plus: L('<path d="M12 5.5v13M5.5 12h13"/>'),
+  check: L('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  helmet: L('<circle cx="12" cy="12.6" r="8.2"/><path d="M12 4.4V2.6"/><circle cx="12" cy="2.4" r=".6" fill="currentColor"/><path d="M8.2 10.6a1.6 1.6 0 0 1 1.6-1.6h4.4a1.6 1.6 0 0 1 1.6 1.6v2.2a1.6 1.6 0 0 1-1.6 1.6H9.8a1.6 1.6 0 0 1-1.6-1.6z" fill="currentColor" stroke="none"/>'),
+  swipe: L('<rect x="6.5" y="3.5" width="11" height="17" rx="3"/><path d="M12 15v-5.6M9.7 11.5l2.3-2.3 2.3 2.3"/>'),
+  clock: L('<circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 2"/>'),
+  external: L('<path d="M14 5h5v5M19 5l-8 8M10 6H8a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-2"/>'),
+  // 实心（操作栏、标签栏）
+  play: F('<path d="M8 5.3v13.4a1 1 0 0 0 1.52.86l11-6.7a1 1 0 0 0 0-1.72l-11-6.7A1 1 0 0 0 8 5.3z"/>'),
+  heart: F('<path d="M12 20.7c-.3 0-.6-.1-.8-.3C7.6 17.5 2.9 13.7 2.4 9.6 2 6.3 4.4 3.6 7.4 3.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.7 5 6-.5 4.1-5.2 7.9-8.8 10.8-.2.2-.5.3-.8.3z"/>'),
+  bone: `${F('<circle cx="6.3" cy="9.1" r="2.9"/><circle cx="9.1" cy="6.3" r="2.9"/><circle cx="14.9" cy="17.7" r="2.9"/><circle cx="17.7" cy="14.9" r="2.9"/>')}<path d="M7.7 7.7l8.6 8.6" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round"/>`,
+  doc: `${F('<path d="M6 5.6A2.6 2.6 0 0 1 8.6 3h4.7l4.7 4.9v10.5a2.6 2.6 0 0 1-2.6 2.6H8.6A2.6 2.6 0 0 1 6 18.4z"/>')}<g fill="none" stroke="${CUT}" stroke-width="1.8" stroke-linecap="round"><path d="M9.2 12.4h5.6M9.2 15.8h3.8"/></g>`,
+  rocket: `${F('<path d="M12 1.8c3 2.1 4.7 5.4 4.7 9 0 1.9-.5 3.7-1.4 5.2l-.5.9H9.2l-.5-.9a10.3 10.3 0 0 1-1.4-5.2c0-3.6 1.7-6.9 4.7-9z"/><path d="M7.3 11.8l-3.1 4.6 3.9-.5zM16.7 11.8l3.1 4.6-3.9-.5z"/><path d="M9.4 18.2h5.2l-.5 1.4h-4.2z"/><path d="M10.4 20.2h3.2L12 23.2z"/>')}<circle cx="12" cy="9.3" r="1.9" fill="${CUT}"/>`,
+  planet: `${F('<circle cx="12" cy="12" r="5.1"/>')}<ellipse cx="12" cy="12" rx="10.2" ry="3.7" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(-24 12 12)"/>`,
+  paw: F('<ellipse cx="6.9" cy="10" rx="1.95" ry="2.5"/><ellipse cx="17.1" cy="10" rx="1.95" ry="2.5"/><ellipse cx="9.8" cy="6.2" rx="1.95" ry="2.6"/><ellipse cx="14.2" cy="6.2" rx="1.95" ry="2.6"/><path d="M12 10.8c3 0 5.7 2.5 5.7 5.1 0 2-1.5 3.2-3.3 3.2-1 0-1.7-.5-2.4-.5s-1.4.5-2.4.5c-1.8 0-3.3-1.2-3.3-3.2 0-2.6 2.7-5.1 5.7-5.1z"/>'),
+  spark: F('<path d="M12 2.2l2.2 7.6 7.6 2.2-7.6 2.2-2.2 7.6-2.2-7.6L2.2 12l7.6-2.2z"/>'),
+  song: `${F('<circle cx="6.9" cy="17.6" r="2.7"/><circle cx="16.1" cy="15.4" r="2.7"/>')}<path d="M9.6 17.6V6.6l9.2-2v10.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 
-/** 生成一个线性图标；fill=true 时为实心 */
-const icon = (name, size = 20, fill = false) => `<svg class="ic-svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${fill ? 0 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] || ''}"/></svg>`;
+/** 生成一个图标。fill 图标自带实心；剪影镂空处用 CUT 色 */
+const icon = (name, size = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
 /** 给静态标记里的 [data-icon] 填上图标 */
 function hydrateIcons(root = document) {
-  $$('[data-icon]', root).forEach((el) => { el.innerHTML = icon(el.dataset.icon, Number(el.dataset.size) || 18, !!el.dataset.fill); });
+  $$('[data-icon]', root).forEach((el) => { el.innerHTML = icon(el.dataset.icon, Number(el.dataset.size) || 20); });
 }
 
-/** 在滚动容器 box 内把 el 滚到可见（尽量少滚） */
-function reveal(el, box) {
-  if (!box || !el.offsetParent) return; // 容器隐藏时不处理
-  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = 10;
-  if (r.top < b.top + pad) box.scrollTop -= b.top + pad - r.top;
-  else if (r.bottom > b.bottom - pad) box.scrollTop += r.bottom - (b.bottom - pad);
+/** 行星球体（CSS 画的），style 里带星球三色 */
+function orb(album, cls = '') {
+  const p = (album && album.planet) || ['#fff', '#7C8CFF', '#141542'];
+  return `<span class="orb ${cls}" style="--p1:${p[0]};--p2:${p[1]};--p3:${p[2]}"></span>`;
 }
 
-/** 秒数 -> m:ss */
-function fmtDur(sec) { return Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0'); }
+const LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg>';
