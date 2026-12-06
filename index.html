@@ -4,16 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>宇宙狗 · 论文串烧 — 刷论文，像刷短视频一样</title>
-  <meta name="description" content="宇宙狗把每天的 AI 论文做成三分钟竖屏短视频：一个方向一颗星球，一篇论文一集，上滑连刷。">
+  <meta name="description" content="宇宙狗把 AI 论文做成一分钟的竖屏讲解：一个方向一颗星球，一篇论文一集，上滑连刷，每天更新；还能把论文唱成歌。不用注册，可以装到桌面离线刷，也能在创作舱里用自己的 Key 做一集。">
   <meta name="theme-color" content="#05060F">
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="宇宙狗">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="宇宙狗 · 论文串烧">
+  <meta property="og:title" content="宇宙狗 · 论文串烧 — 刷论文，像刷短视频一样">
+  <meta property="og:description" content="一个方向一颗星球，一篇论文一集。一分钟讲明白一篇 AI 论文，再把它唱成一首歌。">
+  <meta property="og:image" content="og/default.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="vendor/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/depth.css">
+  <script>
+    // 有脚本没加载成功（网络抖动）：给个提示，而不是留一个点不动的页面。要放在最前面才接得到后面脚本的加载错误
+    window.addEventListener('error', (e) => {
+      if (e.target && e.target.tagName === 'SCRIPT') { const t = document.getElementById('toast'); if (t) { t.textContent = '有文件没加载成功，刷新一下就好'; t.classList.add('show'); } }
+    }, true);
+  </script>
 </head>
 <body class="pre-start">
   <canvas id="space" aria-hidden="true"></canvas>
@@ -42,6 +58,8 @@
     <nav class="nav" aria-label="主导航">
       <button class="nav-b on" data-view="feed">刷刷</button>
       <button class="nav-b" data-view="planets">星球</button>
+      <button class="nav-b" data-view="songs">歌单</button>
+      <button class="nav-b" data-view="studio">创作</button>
       <button class="nav-b" data-view="me">我的</button>
     </nav>
     <div class="tools">
@@ -54,25 +72,30 @@
 
   <main id="feed" class="feed view on">
     <aside class="dock" aria-label="星球导航">
-      <div class="dock-l">你的星球</div>
+      <div class="dock-l">连刷</div>
       <div id="dockPlanets" class="dock-list"></div>
       <button class="dock-b" id="btnSaved"><span data-icon="bone"></span>稍后看<b id="savedCount">0</b></button>
     </aside>
 
     <div class="stage-row">
       <button id="dogAnchor" class="dog-anchor" aria-label="宇宙狗，点它一下"></button>
-      <div class="stage" id="stage">
-        <div class="slides" id="slides"></div>
-        <div class="endcard" id="endcard" hidden>
-          <div class="ec-orb" id="ecOrb"></div>
-          <div class="ec-t">这一批刷完啦</div>
-          <div class="ec-s">今天的脑容量已经装下一整个方向。</div>
-          <div class="ec-btns"><button class="cta" id="btnReplay">从头再刷</button><button class="ghost-b" id="btnGoPlanets">去别的星球</button></div>
+      <div class="stage-shell" id="stageShell">
+        <div class="stage-body" id="stageBody" aria-hidden="true"></div>
+        <div class="stage" id="stage">
+          <div class="slides" id="slides"></div>
+          <div class="endcard" id="endcard" hidden>
+            <div class="ec-orb" id="ecOrb"></div>
+            <div class="ec-t">这一批刷完啦</div>
+            <div class="ec-s">今天的脑容量已经装下一整个方向。</div>
+            <div class="ec-btns"><button class="cta" id="btnReplay">从头再刷</button><button class="ghost-b" id="btnGoPlanets">去别的星球</button></div>
+          </div>
+          <div class="stage-tools">
+            <button class="tool glass" id="btnSearchM" aria-label="搜索"><span data-icon="search"></span></button>
+            <button class="tool glass" id="btnSoundM" aria-label="声音：开"><span class="snd-on" data-icon="sound"></span><span class="snd-off" data-icon="mute"></span></button>
+          </div>
         </div>
-        <div class="stage-tools">
-          <button class="tool glass" id="btnSearchM" aria-label="搜索"><span data-icon="search"></span></button>
-          <button class="tool glass" id="btnSoundM" aria-label="声音：开"><span class="snd-on" data-icon="sound"></span><span class="snd-off" data-icon="mute"></span></button>
-        </div>
+        <div class="stage-glare" id="stageGlare" aria-hidden="true"></div>
+        <button class="fs-exit" id="btnFsExit" hidden><span data-icon="full" data-size="14"></span>退出全屏</button>
       </div>
     </div>
 
@@ -97,12 +120,58 @@
     </div>
   </section>
 
+  <section id="songs" class="page view" aria-label="歌单">
+    <div class="page-in songs-in">
+      <header class="page-h songs-h">
+        <div>
+          <div class="kicker"><span class="rec"></span>PLAYLIST</div>
+          <h1>论文歌单</h1>
+          <p>把论文唱给你听。挑一首，宇宙狗开始打歌。</p>
+        </div>
+        <div class="dj">
+          <div class="dj-bubble" id="djBubble">今晚听哪篇？</div>
+          <button id="songDog" class="dj-dog" aria-label="宇宙狗 DJ，点它一下"></button>
+        </div>
+      </header>
+      <div class="tabs" id="songTabs" role="tablist" aria-label="歌单分类"></div>
+      <div class="carousel">
+        <button class="car-arrow" id="carPrev" aria-label="往左翻"><span data-icon="left"></span></button>
+        <div class="car-track" id="songRow"></div>
+        <button class="car-arrow" id="carNext" aria-label="往右翻"><span data-icon="right"></span></button>
+      </div>
+      <div class="song-list-h"><h2 id="songListT">全部歌曲</h2><small id="songCount"></small></div>
+      <div class="song-list" id="songList"></div>
+    </div>
+  </section>
+
+  <section id="studio" class="page view studio" aria-label="创作舱">
+    <div class="page-in studio-in">
+      <header class="page-h songs-h">
+        <div>
+          <div class="kicker"><span class="rec"></span>STUDIO</div>
+          <h1>创作舱</h1>
+          <p>贴上论文，选好风格，点一下「开始生成」：写讲解、出画面、配歌，宇宙狗一条龙做完。</p>
+        </div>
+        <div class="dj">
+          <div class="dj-bubble">今天做哪篇？</div>
+          <button id="studioDog" class="dj-dog" aria-label="宇宙狗，点它一下"></button>
+        </div>
+      </header>
+      <div class="st-pills" id="keyPills"></div>
+      <div id="studioBody"></div>
+    </div>
+  </section>
+
   <section id="me" class="page view" aria-label="我的">
     <div class="page-in">
-      <header class="page-h">
+      <header class="page-h songs-h">
         <div>
           <div class="kicker"><span class="rec"></span>ASTRONAUT</div>
           <h1>我的</h1>
+        </div>
+        <div class="dj">
+          <div class="dj-bubble">今天刷点什么？</div>
+          <button id="meDog" class="dj-dog" aria-label="宇宙狗，点它一下"></button>
         </div>
       </header>
       <div id="meBody" class="me-body"></div>
@@ -112,6 +181,8 @@
   <nav class="tabbar" aria-label="主导航">
     <button class="tab on" data-view="feed"><span data-icon="swipe"></span>刷刷</button>
     <button class="tab" data-view="planets"><span data-icon="planet"></span>星球</button>
+    <button class="tab" data-view="songs"><span data-icon="song"></span>歌单</button>
+    <button class="tab" data-view="studio"><span data-icon="rocket"></span>创作</button>
     <button class="tab" data-view="me"><span data-icon="helmet"></span>我的</button>
   </nav>
 
@@ -120,6 +191,14 @@
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="详情">
       <button class="sheet-x" id="sheetX" aria-label="关闭"><span data-icon="close"></span></button>
       <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="sheet" id="keySheet" hidden>
+    <div class="sheet-bg" id="keySheetBg"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Key 设置">
+      <button class="sheet-x" id="keySheetX" aria-label="关闭"><span data-icon="close"></span></button>
+      <div id="keySheetBody" class="sheet-body"></div>
     </div>
   </div>
 
@@ -141,11 +220,31 @@
 
   <script src="js/util.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/episodes/llm.js"></script>
+  <script src="js/episodes/paint.js"></script>
+  <script src="js/episodes/today.js"></script>
+  <script src="js/episodes/align.js"></script>
+  <script src="js/episodes/reason.js"></script>
+  <script src="js/episodes/multimodal.js"></script>
+  <script src="js/episodes/efficient.js"></script>
+  <script src="js/episodes/aiscience.js"></script>
+  <script src="js/episodes/coding.js"></script>
+  <script src="js/episodes/rag.js"></script>
+  <script src="js/episodes/agent.js"></script>
+  <script src="js/share-pages.js"></script>
+  <script src="js/reco.js"></script>
+  <script src="js/packs.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/bgm.js"></script>
   <script src="js/scenes.js"></script>
   <script src="js/player.js"></script>
   <script src="js/space.js"></script>
+  <script src="js/creator.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/compose.js"></script>
+  <script src="js/studio.js"></script>
+  <script src="js/render.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/depth.js"></script>
 </body>
 </html>

@@ -5,6 +5,9 @@
  * ============================================================ */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const VERSION = '1.0.0'; // 「关于」里显示的版本号
+/** 「第几集」：每日更新的集写日期（12·04），别的星球写集数 */
+const epNo = (ep, j = 0, prefix = true) => (ep && ep.submitted ? ep.submitted.slice(5).replace('-', '·') : (prefix ? 'EP ' : '') + String((ep && ep.ep) || j + 1).padStart(2, '0'));
 
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -87,7 +90,8 @@ function splitPhrases(text) {
 /** 本地存储（带前缀） */
 const store = {
   get(k, d) { try { const v = localStorage.getItem('cosmodog:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('cosmodog:' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } },
+  /** 返回有没有存上：浏览器的地方满了会存不上，调用的人要知道 */
+  set(k, v) { try { localStorage.setItem('cosmodog:' + k, JSON.stringify(v)); return true; } catch (e) { this.full = true; return false; } },
 };
 
 function toast(msg, ms = 2200) {
@@ -106,8 +110,8 @@ function fmtCount(n) { return n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/
 function todayKey(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayDiff(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 
-function arxivAbsUrl(id) { return 'https://arxiv.org/abs/' + String(id || '').replace(/v\d+$/, ''); }
-function arxivPdfUrl(id) { return 'https://arxiv.org/pdf/' + id; }
+function arxivAbsUrl(id) { return 'https://arxiv.org/abs/' + encodeURIComponent(String(id || '').replace(/v\d+$/, '')); }
+function arxivPdfUrl(id) { return 'https://arxiv.org/pdf/' + encodeURIComponent(String(id || '')); }
 
 /* ---------- 图标集 ---------- */
 const CUT = '#0B0D1C'; // 实心图标上的「镂空」色，与舞台底色一致
@@ -116,9 +120,13 @@ const F = (inner) => `<g fill="currentColor">${inner}</g>`;
 const ICONS = {
   // 线性（界面控件）
   search: L('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+  copy: L('<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M5.5 14.5A1.5 1.5 0 0 1 4 13V6a2 2 0 0 1 2-2h7a1.5 1.5 0 0 1 1.5 1.5"/>'),
+  link: L('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4"/>'),
   sound: L('<path d="M4.5 9.5v5h3l3.7 3.4a.7.7 0 0 0 1.2-.5v-10.8a.7.7 0 0 0-1.2-.5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
   mute: L('<path d="M4.5 9.5v5h3l3.7 3.4a.7.7 0 0 0 1.2-.5v-10.8a.7.7 0 0 0-1.2-.5L7.5 9.5z" fill="currentColor" stroke="none"/><path d="M15.6 9.6l4.8 4.8M20.4 9.6l-4.8 4.8"/>'),
   loop: L('<path d="M4.5 11.5a5 5 0 0 1 5-5h8.5"/><path d="M15.5 3.8l2.7 2.7-2.7 2.7"/><path d="M19.5 12.5a5 5 0 0 1-5 5H6"/><path d="M8.5 20.2l-2.7-2.7 2.7-2.7"/>'),
+  skipBack: `${L('<path d="M6 5v14"/>')}<path d="M18 6.2v11.6a.8.8 0 0 1-1.24.67l-8.4-5.8a.8.8 0 0 1 0-1.34l8.4-5.8A.8.8 0 0 1 18 6.2z" fill="currentColor"/>`,
+  skipFwd: `${L('<path d="M18 5v14"/>')}<path d="M6 6.2v11.6a.8.8 0 0 0 1.24.67l8.4-5.8a.8.8 0 0 0 0-1.34l-8.4-5.8A.8.8 0 0 0 6 6.2z" fill="currentColor"/>`,
   full: L('<path d="M4.5 9V6a1.5 1.5 0 0 1 1.5-1.5h3M15 4.5h3A1.5 1.5 0 0 1 19.5 6v3M19.5 15v3a1.5 1.5 0 0 1-1.5 1.5h-3M9 19.5H6A1.5 1.5 0 0 1 4.5 18v-3"/>'),
   close: L('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
   up: L('<path d="M6 14.5l6-6 6 6"/>'),
@@ -132,6 +140,8 @@ const ICONS = {
   swipe: L('<rect x="6.5" y="3.5" width="11" height="17" rx="3"/><path d="M12 15v-5.6M9.7 11.5l2.3-2.3 2.3 2.3"/>'),
   clock: L('<circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 2"/>'),
   external: L('<path d="M14 5h5v5M19 5l-8 8M10 6H8a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-2"/>'),
+  film: L('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M3.5 15h17M8 4.5V9M16 4.5V9M8 19.5V15M16 19.5V15"/>'),
+  download: L('<path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M5 19.5h14"/>'),
   // 实心（操作栏、标签栏）
   play: F('<path d="M8 5.3v13.4a1 1 0 0 0 1.52.86l11-6.7a1 1 0 0 0 0-1.72l-11-6.7A1 1 0 0 0 8 5.3z"/>'),
   heart: F('<path d="M12 20.7c-.3 0-.6-.1-.8-.3C7.6 17.5 2.9 13.7 2.4 9.6 2 6.3 4.4 3.6 7.4 3.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.7 5 6-.5 4.1-5.2 7.9-8.8 10.8-.2.2-.5.3-.8.3z"/>'),
@@ -150,6 +160,22 @@ const icon = (name, size = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${
 /** 给静态标记里的 [data-icon] 填上图标 */
 function hydrateIcons(root = document) {
   $$('[data-icon]', root).forEach((el) => { el.innerHTML = icon(el.dataset.icon, Number(el.dataset.size) || 20); });
+}
+
+/** 从模型的回复里把 JSON 抠出来：容忍 ``` 代码块、前后废话、多余的逗号 */
+function extractJSON(text) {
+  if (!text) return null;
+  let s = String(text).trim();
+  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) s = fence[1].trim();
+  try { return JSON.parse(s); } catch (e) { /* 继续试 */ }
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a >= 0 && b > a) {
+    const cand = s.slice(a, b + 1);
+    try { return JSON.parse(cand); } catch (e) { /* 继续试 */ }
+    try { return JSON.parse(cand.replace(/,\s*([}\]])/g, '$1')); } catch (e) { /* 放弃 */ }
+  }
+  return null;
 }
 
 /** 行星球体（CSS 画的），style 里带星球三色 */

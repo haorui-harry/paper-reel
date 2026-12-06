@@ -1,0 +1,3364 @@
+{
+ "$comment": "两个校验器共用的测试样例。node tools/test/selftest.mjs 跑一遍，python3 tools/validate.py --selftest 也跑一遍，结果必须一样。doc：一份样例（写 base 里的名字，或者直接写）；from：在哪份样例上改；set：把某个位置改成什么；remove：删掉哪个位置；valid：应该通过（没有 error）；warns：应该有几条提醒；has：查出来的话里应该有这句；strict：按自动生成的标准查。numcases 是数字核对（只在 Python 侧）。",
+ "albums": {
+  "transformer": {
+   "id": "transformer",
+   "title": "注意力星球",
+   "sub": "GAN → 扩散 → DiT",
+   "blurb": "看机器怎么学会以假乱真",
+   "color": "#7c5cff",
+   "color2": "#ff5c8a",
+   "ink": "#ffffff",
+   "planet": [
+    "#a99bff",
+    "#6f52e0",
+    "#3a2a80"
+   ]
+  },
+  "diffusion": {
+   "id": "diffusion",
+   "title": "扩散星球",
+   "sub": "GAN → 扩散 → DiT",
+   "blurb": "看机器怎么学会以假乱真",
+   "color": "#7c5cff",
+   "color2": "#ff5c8a",
+   "ink": "#ffffff",
+   "planet": [
+    "#a99bff",
+    "#6f52e0",
+    "#3a2a80"
+   ]
+  },
+  "gan": {
+   "id": "gan",
+   "title": "造假者星球",
+   "sub": "GAN → 扩散 → DiT",
+   "blurb": "看机器怎么学会以假乱真",
+   "color": "#7c5cff",
+   "color2": "#ff5c8a",
+   "ink": "#ffffff",
+   "planet": [
+    "#a99bff",
+    "#6f52e0",
+    "#3a2a80"
+   ]
+  },
+  "today": {
+   "id": "today",
+   "title": "今日新鲜论文",
+   "sub": "GAN → 扩散 → DiT",
+   "blurb": "看机器怎么学会以假乱真",
+   "color": "#7c5cff",
+   "color2": "#ff5c8a",
+   "ink": "#ffffff",
+   "planet": [
+    "#a99bff",
+    "#6f52e0",
+    "#3a2a80"
+   ]
+  }
+ },
+ "knownIds": [
+  "attn-test",
+  "flow-test",
+  "gan",
+  "p20261204-1"
+ ],
+ "base": {
+  "epA": {
+   "id": "attn-test",
+   "album": "transformer",
+   "ep": 1,
+   "source": "handwritten",
+   "title_zh": "注意力即一切",
+   "title_en": "Attention Is All You Need",
+   "arxiv": "1706.03762",
+   "year": 2017,
+   "venue": "NeurIPS 2017",
+   "org": "Google",
+   "authors": "Ashish Vaswani 等",
+   "score": 9.6,
+   "tags": [
+    "Transformer",
+    "注意力"
+   ],
+   "likes": 1200,
+   "evidence": "一篇论文，换掉了循环网络",
+   "motivation": "循环网络要一个词一个词读，句子一长就忘了开头",
+   "method": "让每个词直接看句子里所有的词，重要的多看几眼",
+   "result": "翻译错误率明显下降，训练还更快",
+   "conclusion": "注意力成了后来所有大模型的地基",
+   "teaser": null,
+   "scenes": [
+    {
+     "t": "hook",
+     "n": "二零一七年，八位谷歌研究员发了一篇论文，标题只有四个词，却把整个行业拐了一个弯。",
+     "v": {
+      "lines": [
+       "一句话",
+       "**让机器读懂上下文**"
+      ],
+      "sub": "2017 · Google · 8 位作者",
+      "badges": [
+       "注意力"
+      ]
+     }
+    },
+    {
+     "t": "compare",
+     "n": "在那之前，机器读句子像走独木桥，一个词一个词往前挪，走到后面就把开头忘得干干净净。",
+     "v": {
+      "left": {
+       "label": "以前",
+       "icon": "🐢",
+       "items": [
+        "一个词一个词读",
+        "记不住远处"
+       ]
+      },
+      "right": {
+       "label": "现在",
+       "icon": "⚡",
+       "items": [
+        "整句一起看",
+        "远近都能对上"
+       ]
+      }
+     }
+    },
+    {
+     "t": "attention",
+     "n": "他们的办法是让每个词直接看向句子里所有的词，重要的多看几眼，不重要的扫一眼就过去。",
+     "v": {
+      "tokens": [
+       "The",
+       "animal",
+       "didn't",
+       "cross",
+       "the",
+       "street",
+       "because",
+       "it",
+       "was",
+       "tired"
+      ],
+      "from": 7,
+      "to": [
+       1,
+       9
+      ],
+      "note": "it 指的是 animal"
+     }
+    },
+    {
+     "t": "flow",
+     "n": "整件事分四步：先把句子切成词，再给每个词标上位置，然后让它们互相看一眼，最后猜出下一个词。",
+     "v": {
+      "nodes": [
+       "切词",
+       "标位置",
+       "互相看",
+       "猜下一个"
+      ],
+      "note": "八层这样的结构叠起来"
+     }
+    },
+    {
+     "t": "loop",
+     "n": "训练的时候它反复转圈：猜一次，对一对答案，算出差了多少，再把参数往对的方向拧一点，几百万圈下来就学会了。",
+     "v": {
+      "nodes": [
+       "预测",
+       "打分",
+       "更新"
+      ]
+     }
+    },
+    {
+     "t": "noise",
+     "n": "参数一开始是乱的，像一张全是噪点的图，转的圈数多了，结构才一点点显影出来，最后连成一张完整的画面。",
+     "v": {
+      "label": "训练中",
+      "steps": 6
+     }
+    },
+    {
+     "t": "bars",
+     "n": "结果是翻译质量超过了当时所有公开的系统，英语到德语这一项领先了一截，而且训练时间只用了别人的零头。",
+     "v": {
+      "title": "英语到德语翻译",
+      "bars": [
+       {
+        "label": "旧纪录",
+        "value": 62,
+        "note": "26.4"
+       },
+       {
+        "label": "这篇",
+        "value": 88,
+        "note": "28.4"
+       }
+      ]
+     }
+    },
+    {
+     "t": "curve",
+     "n": "更关键的是下面这条线：数据越多、模型越大，误差就一直往下掉，一直看不到头，这件事后来被反复验证。",
+     "v": {
+      "label": "困惑度",
+      "xLabel": "训练步数",
+      "yLabel": "困惑度",
+      "dots": 7
+     }
+    },
+    {
+     "t": "chain",
+     "n": "从那以后，文字先变成向量，向量之间互相看，再变成输出，这条流水线成了所有大模型的标配。",
+     "v": {
+      "nodes": [
+       "文字",
+       "向量",
+       "注意力",
+       "输出"
+      ],
+      "label": "大模型的流水线"
+     }
+    },
+    {
+     "t": "counter",
+     "n": "训练只用了八张显卡，跑了三天半，放在今天，一台桌面电脑就够把它重新训一遍。",
+     "v": {
+      "value": 8,
+      "unit": "张",
+      "label": "训练用的显卡",
+      "pre": "2017 年的谷歌",
+      "sub": "三天半训完"
+     }
+    },
+    {
+     "t": "outro",
+     "n": "下一站，去看看另一群人怎么让机器学会以假乱真。",
+     "v": {
+      "teaser": "gan"
+     }
+    }
+   ],
+   "lyrics": {
+    "title": "注意力之歌",
+    "style": "Lo-fi 说唱 · 88 BPM",
+    "bpm": 88,
+    "beat": "lofi",
+    "lineSecs": 3.5,
+    "lines": [
+     [
+      "一句话拆成许多词",
+      "每个词都看向彼此"
+     ],
+     [
+      "远的近的一起算",
+      "不用一步一步走过去"
+     ],
+     [
+      "八张显卡训了三天",
+      "错误率降了一截"
+     ],
+     [
+      "读完这一整句上下文",
+      "它知道代词说的是谁"
+     ]
+    ]
+   }
+  },
+  "epB": {
+   "id": "flow-test",
+   "album": "diffusion",
+   "ep": 2,
+   "source": "handwritten",
+   "title_zh": "一段视频一口气生成",
+   "title_en": "Flow Matching for Video",
+   "url": "https://example.com/flow-video",
+   "year": 2025,
+   "venue": "ICLR 2025",
+   "authors": "李明 等",
+   "score": 9.1,
+   "tags": [
+    "视频生成"
+   ],
+   "likes": 860,
+   "evidence": "不用一帧一帧慢慢磨",
+   "motivation": "视频模型要一帧一帧去噪，生成一段视频要等很久",
+   "method": "把整段视频压成一条直线上的点，一步走到终点",
+   "result": "速度比扩散模型快好几倍，画面质量没有掉",
+   "conclusion": "一步生成可能是视频模型的下一个方向",
+   "teaser": {
+    "label": "下一集",
+    "title": "潜空间扩散",
+    "album": "diffusion"
+   },
+   "scenes": [
+    {
+     "t": "hook",
+     "n": "以前的视频模型像挤牙膏，一帧一帧往外挤，想等一段五秒的视频出来，你可以先去泡一杯咖啡再回来看。",
+     "v": {
+      "lines": [
+       "五秒视频",
+       "**一步到位**"
+      ]
+     }
+    },
+    {
+     "t": "bullets",
+     "n": "这篇论文换了思路，一共三个改动：把整段视频看成一个点，给这个点找一条直路，然后一次走到终点不再折返。",
+     "v": {
+      "items": [
+       {
+        "icon": "🎯",
+        "title": "整段视频",
+        "desc": "压成一条直线上的一个点"
+       },
+       {
+        "icon": "🛣️",
+        "title": "直路",
+        "desc": "起点到终点不绕弯"
+       },
+       {
+        "icon": "⚡",
+        "title": "一步",
+        "desc": "不用来回去噪几十次"
+       }
+      ],
+      "note": "三处改动缺一不可"
+     }
+    },
+    {
+     "t": "figure",
+     "n": "图里左边是老办法走的弯路，绕来绕去走了几十步才到；右边是新办法走的直路，同样的起点和终点，路程短了一大截。",
+     "v": {
+      "src": "docs/start.jpg",
+      "caption": "论文图 2：两条路径的对比"
+     }
+    },
+    {
+     "t": "bars",
+     "n": "速度上的差距最直观：生成同样一段视频，老办法要等半分钟，新办法只要几秒，画面质量却几乎没有掉。",
+     "v": {
+      "title": "生成一段视频要多久",
+      "bars": [
+       {
+        "label": "扩散模型",
+        "value": 90,
+        "note": "几十秒"
+       },
+       {
+        "label": "这篇",
+        "value": 12,
+        "note": "几秒"
+       }
+      ]
+     }
+    },
+    {
+     "t": "takeaway",
+     "n": "一句话说就是：生成视频不一定要慢慢磨，方向找准的话，一步就能跨到终点，中间那些反复全是浪费。",
+     "v": {
+      "label": "记住这句",
+      "text": "视频生成，**不必一帧一帧磨**",
+      "sub": "一步走到的直路"
+     }
+    },
+    {
+     "t": "quad",
+     "n": "它带来的变化有四块：等待变短、成本变低、长视频前后更稳、以及在手机这样的小设备上也跑得动。",
+     "v": {
+      "label": "意味着什么",
+      "cards": [
+       {
+        "k": "等待",
+        "t": "五秒视频几秒出"
+       },
+       {
+        "k": "成本",
+        "t": "算力省了一大半"
+       },
+       {
+        "k": "长视频",
+        "t": "前后帧更连贯"
+       },
+       {
+        "k": "终端",
+        "t": "手机上也能跑"
+       }
+      ],
+      "show": 4
+     }
+    },
+    {
+     "t": "outro",
+     "n": "下一集，我们回到源头，看看这一切是从哪一张噪点图开始的。",
+     "v": {
+      "teaser": "attn-test"
+     }
+    }
+   ],
+   "lyrics": {
+    "title": "一张图一段视频",
+    "style": "Trap · 96 BPM",
+    "bpm": 96,
+    "beat": "trap",
+    "lineSecs": 3.2,
+    "lines": [
+     [
+      "一句话拆成许多词",
+      "每个词都看向彼此"
+     ],
+     [
+      "远的近的一起算",
+      "不用一步一步走过去"
+     ],
+     [
+      "八张显卡训了三天",
+      "错误率降了一截"
+     ],
+     [
+      "读完这一整句上下文",
+      "它知道代词说的是谁"
+     ]
+    ]
+   }
+  },
+  "pack": {
+   "format": "cosmodog-pack",
+   "version": 1,
+   "date": "2026-12-04",
+   "episodes": [
+    {
+     "id": "p20261204-1",
+     "album": "today",
+     "ep": 1,
+     "source": "pack",
+     "submitted": "2026-12-04",
+     "title_zh": "不到五十小时造一个世界",
+     "title_en": "A Minecraft World Model from Scratch",
+     "arxiv": "2512.00001",
+     "year": 2026,
+     "venue": "arXiv 2026",
+     "authors": "Jane Doe 等",
+     "score": 9.0,
+     "tags": [
+      "世界模型"
+     ],
+     "likes": 320,
+     "evidence": "四张显卡就训出一个能跑的世界模型",
+     "motivation": "世界模型通常要几百张卡训几个月",
+     "method": "小的架构加上精简的数据流程",
+     "result": "四张工作站显卡三天训完，效果接近大模型",
+     "conclusion": "小团队也能做出世界模型了",
+     "scenes": [
+      {
+       "t": "hook",
+       "n": "四张工作站显卡，三天时间，不到五十个小时，他们从零开始训出了一个会做梦的世界模型，你走一步，它就把画面往下演一步。",
+       "v": {
+        "lines": [
+         "四张显卡",
+         "**三天造一个世界**"
+        ],
+        "sub": "2026 · 预印本"
+       }
+      },
+      {
+       "t": "compare",
+       "n": "别的团队用几百张卡跑上几个月，这一篇把流程里每一步都压到最省，最后只花了对手的一个零头，效果却没有落下多少。",
+       "v": {
+        "left": {
+         "label": "以前",
+         "items": [
+          "几百张卡",
+          "几个月"
+         ]
+        },
+        "right": {
+         "label": "这篇",
+         "items": [
+          "四张卡",
+          "三天"
+         ]
+        }
+       }
+      },
+      {
+       "t": "bars",
+       "n": "画面质量上它和两个开源对手打了个平手，有几项指标还更好看，训练花费却只有人家的十九分之一，这笔账怎么算都划算。",
+       "v": {
+        "title": "训练花费",
+        "bars": [
+         {
+          "label": "对手甲",
+          "value": 100,
+          "note": "六千多美元"
+         },
+         {
+          "label": "对手乙",
+          "value": 90,
+          "note": "五千多美元"
+         },
+         {
+          "label": "这篇",
+          "value": 6,
+          "note": "约 335 美元"
+         }
+        ]
+       }
+      },
+      {
+       "t": "bullets",
+       "n": "省下来的办法有三条：模型改小、数据挑精、训练步数砍半，每一条单看都不新鲜，难的是合在一起还照样管用。",
+       "v": {
+        "items": [
+         {
+          "icon": "✂️",
+          "title": "模型改小",
+          "desc": "参数量砍到零头"
+         },
+         {
+          "icon": "🍒",
+          "title": "数据挑精",
+          "desc": "只留有用的片段"
+         },
+         {
+          "icon": "✌️",
+          "title": "步数减半",
+          "desc": "更早开始收敛"
+         }
+        ]
+       }
+      },
+      {
+       "t": "counter",
+       "n": "最后算下来，这一趟训练总共花了三百三十五美元，比一张旗舰显卡还便宜，过去只有大厂玩得起的东西，现在小团队也做得起。",
+       "v": {
+        "value": 335,
+        "unit": "美元",
+        "label": "训练总花费",
+        "pre": "四张工作站显卡",
+        "sub": "不到对手的十九分之一"
+       }
+      },
+      {
+       "t": "takeaway",
+       "n": "这篇最值得记的一点是：算力不够的时候，先把流程里的浪费一条条找出来，比硬着头皮堆卡要管用得多。",
+       "v": {
+        "label": "一句话",
+        "text": "**不是卡不够，是浪费太多**",
+        "sub": "先找浪费，再谈堆卡"
+       }
+      },
+      {
+       "t": "outro",
+       "n": "明天见，我们接着看下一篇新鲜出炉的论文。",
+       "v": {
+        "teaser": null
+       }
+      }
+     ],
+     "lyrics": {
+      "title": "四张卡造世界",
+      "style": "Lo-fi 说唱 · 84 BPM",
+      "bpm": 84,
+      "beat": "lofi",
+      "lineSecs": 3.5,
+      "lines": [
+       [
+        "四张显卡开机转",
+        "三天造出一个世界"
+       ],
+       [
+        "不到五十个小时",
+        "对手花了几个零头"
+       ],
+       [
+        "三百三十五美元",
+        "比一张旗舰卡还便宜"
+       ],
+       [
+        "不是卡不够用",
+        "是浪费实在太多"
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "album": {
+   "id": "gan",
+   "title": "造假者星球",
+   "sub": "GAN → 扩散 → DiT",
+   "blurb": "看机器怎么学会以假乱真",
+   "color": "#7c5cff",
+   "color2": "#ff5c8a",
+   "ink": "#ffffff",
+   "planet": [
+    "#a99bff",
+    "#6f52e0",
+    "#3a2a80"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "干净的一集（11 种画面）",
+   "valid": true,
+   "warns": 0,
+   "doc": "epA"
+  },
+  {
+   "name": "干净的一集（没有 arXiv、另外 5 种画面）",
+   "valid": true,
+   "warns": 0,
+   "doc": "epB"
+  },
+  {
+   "name": "干净的更新包（按自动生成的标准查）",
+   "valid": true,
+   "warns": 0,
+   "strict": true,
+   "doc": "pack"
+  },
+  {
+   "name": "干净的星球",
+   "valid": true,
+   "warns": 0,
+   "doc": "album",
+   "kind": "album"
+  },
+  {
+   "name": "缺 title_zh",
+   "valid": false,
+   "from": "epA",
+   "remove": [
+    "title_zh"
+   ],
+   "has": "缺少必填字段 title_zh"
+  },
+  {
+   "name": "缺 scenes",
+   "valid": false,
+   "from": "epA",
+   "remove": [
+    "scenes"
+   ],
+   "has": "缺少必填字段 scenes"
+  },
+  {
+   "name": "多了一个界面不读的字段 tldr",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "tldr": "x"
+   },
+   "has": "不认识的字段 tldr"
+  },
+  {
+   "name": "arxiv 和 url 都没写",
+   "valid": false,
+   "from": "epA",
+   "remove": [
+    "arxiv"
+   ],
+   "has": "不符合任何一种允许的写法"
+  },
+  {
+   "name": "arxiv 带了版本号",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "arxiv": "1706.03762v5"
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "url 不是 http 开头",
+   "valid": false,
+   "from": "epB",
+   "set": {
+    "url": "example.com/paper"
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "tags 是空的",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "tags": []
+   },
+   "has": "至少 1 项"
+  },
+  {
+   "name": "tags 里有加号",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "tags": [
+     "Transformer+"
+    ]
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "score 超过 10",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "score": 11
+   },
+   "has": "不能大于 10"
+  },
+  {
+   "name": "score 写成了字符串",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "score": "9.6"
+   },
+   "has": "必须是数字"
+  },
+  {
+   "name": "source 乱写",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "source": "scraped"
+   },
+   "has": "只能是「handwritten」/「pack」/「creator」之一"
+  },
+  {
+   "name": "id 里有大写字母",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "id": "Attn-Test"
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "id 只有一个字母",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "id": "a"
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "ep 是 0",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "ep": 0
+   },
+   "has": "不能小于 1"
+  },
+  {
+   "name": "year 不是整数",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "year": 2017.5
+   },
+   "has": "必须是整数"
+  },
+  {
+   "name": "推荐语是空白",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "evidence": "   "
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "全片解说不到一分钟",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes": [
+     {
+      "t": "hook",
+      "n": "二零一七年，八位谷歌研究员发了一篇论文，标题只有四个词，却把整个行业拐了一个弯。",
+      "v": {
+       "lines": [
+        "一句话",
+        "**让机器读懂上下文**"
+       ],
+       "sub": "2017 · Google · 8 位作者",
+       "badges": [
+        "注意力"
+       ]
+      }
+     },
+     {
+      "t": "compare",
+      "n": "太短了",
+      "v": {
+       "left": {
+        "label": "以前",
+        "icon": "🐢",
+        "items": [
+         "一个词一个词读",
+         "记不住远处"
+        ]
+       },
+       "right": {
+        "label": "现在",
+        "icon": "⚡",
+        "items": [
+         "整句一起看",
+         "远近都能对上"
+        ]
+       }
+      }
+     },
+     {
+      "t": "attention",
+      "n": "太短了",
+      "v": {
+       "tokens": [
+        "The",
+        "animal",
+        "didn't",
+        "cross",
+        "the",
+        "street",
+        "because",
+        "it",
+        "was",
+        "tired"
+       ],
+       "from": 7,
+       "to": [
+        1,
+        9
+       ],
+       "note": "it 指的是 animal"
+      }
+     },
+     {
+      "t": "flow",
+      "n": "太短了",
+      "v": {
+       "nodes": [
+        "切词",
+        "标位置",
+        "互相看",
+        "猜下一个"
+       ],
+       "note": "八层这样的结构叠起来"
+      }
+     },
+     {
+      "t": "loop",
+      "n": "太短了",
+      "v": {
+       "nodes": [
+        "预测",
+        "打分",
+        "更新"
+       ]
+      }
+     },
+     {
+      "t": "noise",
+      "n": "太短了",
+      "v": {
+       "label": "训练中",
+       "steps": 6
+      }
+     },
+     {
+      "t": "bars",
+      "n": "太短了",
+      "v": {
+       "title": "英语到德语翻译",
+       "bars": [
+        {
+         "label": "旧纪录",
+         "value": 62,
+         "note": "26.4"
+        },
+        {
+         "label": "这篇",
+         "value": 88,
+         "note": "28.4"
+        }
+       ]
+      }
+     },
+     {
+      "t": "curve",
+      "n": "太短了",
+      "v": {
+       "label": "困惑度",
+       "xLabel": "训练步数",
+       "yLabel": "困惑度",
+       "dots": 7
+      }
+     },
+     {
+      "t": "chain",
+      "n": "太短了",
+      "v": {
+       "nodes": [
+        "文字",
+        "向量",
+        "注意力",
+        "输出"
+       ],
+       "label": "大模型的流水线"
+      }
+     },
+     {
+      "t": "counter",
+      "n": "太短了",
+      "v": {
+       "value": 8,
+       "unit": "张",
+       "label": "训练用的显卡",
+       "pre": "2017 年的谷歌",
+       "sub": "三天半训完"
+      }
+     },
+     {
+      "t": "outro",
+      "n": "下一站，去看看另一群人怎么让机器学会以假乱真。",
+      "v": {
+       "teaser": "gan"
+      }
+     }
+    ]
+   },
+   "has": "全片解说太短"
+  },
+  {
+   "name": "只有 4 镜",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes": [
+     {
+      "t": "hook",
+      "n": "二零一七年，八位谷歌研究员发了一篇论文，标题只有四个词，却把整个行业拐了一个弯。",
+      "v": {
+       "lines": [
+        "一句话",
+        "**让机器读懂上下文**"
+       ],
+       "sub": "2017 · Google · 8 位作者",
+       "badges": [
+        "注意力"
+       ]
+      }
+     },
+     {
+      "t": "compare",
+      "n": "在那之前，机器读句子像走独木桥，一个词一个词往前挪，走到后面就把开头忘得干干净净。",
+      "v": {
+       "left": {
+        "label": "以前",
+        "icon": "🐢",
+        "items": [
+         "一个词一个词读",
+         "记不住远处"
+        ]
+       },
+       "right": {
+        "label": "现在",
+        "icon": "⚡",
+        "items": [
+         "整句一起看",
+         "远近都能对上"
+        ]
+       }
+      }
+     },
+     {
+      "t": "attention",
+      "n": "他们的办法是让每个词直接看向句子里所有的词，重要的多看几眼，不重要的扫一眼就过去。",
+      "v": {
+       "tokens": [
+        "The",
+        "animal",
+        "didn't",
+        "cross",
+        "the",
+        "street",
+        "because",
+        "it",
+        "was",
+        "tired"
+       ],
+       "from": 7,
+       "to": [
+        1,
+        9
+       ],
+       "note": "it 指的是 animal"
+      }
+     },
+     {
+      "t": "flow",
+      "n": "整件事分四步：先把句子切成词，再给每个词标上位置，然后让它们互相看一眼，最后猜出下一个词。",
+      "v": {
+       "nodes": [
+        "切词",
+        "标位置",
+        "互相看",
+        "猜下一个"
+       ],
+       "note": "八层这样的结构叠起来"
+      }
+     }
+    ]
+   },
+   "has": "至少 5 项"
+  },
+  {
+   "name": "有 12 镜",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes": [
+     {
+      "t": "hook",
+      "n": "二零一七年，八位谷歌研究员发了一篇论文，标题只有四个词，却把整个行业拐了一个弯。",
+      "v": {
+       "lines": [
+        "一句话",
+        "**让机器读懂上下文**"
+       ],
+       "sub": "2017 · Google · 8 位作者",
+       "badges": [
+        "注意力"
+       ]
+      }
+     },
+     {
+      "t": "compare",
+      "n": "在那之前，机器读句子像走独木桥，一个词一个词往前挪，走到后面就把开头忘得干干净净。",
+      "v": {
+       "left": {
+        "label": "以前",
+        "icon": "🐢",
+        "items": [
+         "一个词一个词读",
+         "记不住远处"
+        ]
+       },
+       "right": {
+        "label": "现在",
+        "icon": "⚡",
+        "items": [
+         "整句一起看",
+         "远近都能对上"
+        ]
+       }
+      }
+     },
+     {
+      "t": "attention",
+      "n": "他们的办法是让每个词直接看向句子里所有的词，重要的多看几眼，不重要的扫一眼就过去。",
+      "v": {
+       "tokens": [
+        "The",
+        "animal",
+        "didn't",
+        "cross",
+        "the",
+        "street",
+        "because",
+        "it",
+        "was",
+        "tired"
+       ],
+       "from": 7,
+       "to": [
+        1,
+        9
+       ],
+       "note": "it 指的是 animal"
+      }
+     },
+     {
+      "t": "flow",
+      "n": "整件事分四步：先把句子切成词，再给每个词标上位置，然后让它们互相看一眼，最后猜出下一个词。",
+      "v": {
+       "nodes": [
+        "切词",
+        "标位置",
+        "互相看",
+        "猜下一个"
+       ],
+       "note": "八层这样的结构叠起来"
+      }
+     },
+     {
+      "t": "loop",
+      "n": "训练的时候它反复转圈：猜一次，对一对答案，算出差了多少，再把参数往对的方向拧一点，几百万圈下来就学会了。",
+      "v": {
+       "nodes": [
+        "预测",
+        "打分",
+        "更新"
+       ]
+      }
+     },
+     {
+      "t": "noise",
+      "n": "参数一开始是乱的，像一张全是噪点的图，转的圈数多了，结构才一点点显影出来，最后连成一张完整的画面。",
+      "v": {
+       "label": "训练中",
+       "steps": 6
+      }
+     },
+     {
+      "t": "bars",
+      "n": "结果是翻译质量超过了当时所有公开的系统，英语到德语这一项领先了一截，而且训练时间只用了别人的零头。",
+      "v": {
+       "title": "英语到德语翻译",
+       "bars": [
+        {
+         "label": "旧纪录",
+         "value": 62,
+         "note": "26.4"
+        },
+        {
+         "label": "这篇",
+         "value": 88,
+         "note": "28.4"
+        }
+       ]
+      }
+     },
+     {
+      "t": "curve",
+      "n": "更关键的是下面这条线：数据越多、模型越大，误差就一直往下掉，一直看不到头，这件事后来被反复验证。",
+      "v": {
+       "label": "困惑度",
+       "xLabel": "训练步数",
+       "yLabel": "困惑度",
+       "dots": 7
+      }
+     },
+     {
+      "t": "chain",
+      "n": "从那以后，文字先变成向量，向量之间互相看，再变成输出，这条流水线成了所有大模型的标配。",
+      "v": {
+       "nodes": [
+        "文字",
+        "向量",
+        "注意力",
+        "输出"
+       ],
+       "label": "大模型的流水线"
+      }
+     },
+     {
+      "t": "counter",
+      "n": "训练只用了八张显卡，跑了三天半，放在今天，一台桌面电脑就够把它重新训一遍。",
+      "v": {
+       "value": 8,
+       "unit": "张",
+       "label": "训练用的显卡",
+       "pre": "2017 年的谷歌",
+       "sub": "三天半训完"
+      }
+     },
+     {
+      "t": "outro",
+      "n": "下一站，去看看另一群人怎么让机器学会以假乱真。",
+      "v": {
+       "teaser": "gan"
+      }
+     },
+     {
+      "t": "loop",
+      "n": "训练的时候它反复转圈：猜一次，对一对答案，算出差了多少，再把参数往对的方向拧一点，几百万圈下来就学会了。",
+      "v": {
+       "nodes": [
+        "预测",
+        "打分",
+        "更新"
+       ]
+      }
+     }
+    ]
+   },
+   "has": "最多 11 项"
+  },
+  {
+   "name": "第一镜不是 hook",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/0": {
+     "t": "loop",
+     "n": "二零一七年，八位谷歌研究员发了一篇论文，标题只有四个词，却把整个行业拐了一个弯。",
+     "v": {
+      "nodes": [
+       "预测",
+       "打分",
+       "更新"
+      ]
+     }
+    }
+   },
+   "has": "第一镜必须是 hook"
+  },
+  {
+   "name": "最后一镜不是 outro",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/10": {
+     "t": "flow",
+     "n": "整件事分四步：先把句子切成词，再给每个词标上位置，然后让它们互相看一眼，最后猜出下一个词。",
+     "v": {
+      "nodes": [
+       "切词",
+       "标位置",
+       "互相看",
+       "猜下一个"
+      ],
+      "note": "八层这样的结构叠起来"
+     }
+    }
+   },
+   "has": "最后一镜必须是 outro"
+  },
+  {
+   "name": "画面类型乱写",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/4/t": "montage"
+   },
+   "has": "只能是「hook」/「compare」/「attention」"
+  },
+  {
+   "name": "镜头里多了一个字段",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/4/dur": 3
+   },
+   "has": "不认识的字段 dur"
+  },
+  {
+   "name": "某一镜不是对象（不能崩）",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/4": "oops"
+   },
+   "has": "必须是对象"
+  },
+  {
+   "name": "某一镜是 null（不能崩）",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/4": null
+   },
+   "has": "必须是对象"
+  },
+  {
+   "name": "画面参数不是对象（不能崩）",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/4/v": []
+   },
+   "has": "必须是对象"
+  },
+  {
+   "name": "画面类型和参数对不上（compare 缺 right）",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/1/v": {
+     "left": {
+      "label": "以前",
+      "icon": "🐢",
+      "items": [
+       "一个词一个词读",
+       "记不住远处"
+      ]
+     }
+    }
+   },
+   "has": "缺少必填字段 right"
+  },
+  {
+   "name": "hook 一句大字都没有",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/0/v": {
+     "sub": "2017"
+    }
+   },
+   "has": "缺少必填字段 lines"
+  },
+  {
+   "name": "开场大字有 4 句",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/0/v/lines": [
+     "一",
+     "二",
+     "三",
+     "四"
+    ]
+   },
+   "has": "最多 3 项"
+  },
+  {
+   "name": "注意力的词只有 4 个",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/2/v/tokens": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ]
+   },
+   "has": "至少 5 项"
+  },
+  {
+   "name": "注意力的起点越界",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/2/v/from": 99
+   },
+   "has": "越界或指向自己"
+  },
+  {
+   "name": "注意力的终点指向自己",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/2/v/to": [
+     1,
+     7
+    ]
+   },
+   "has": "越界或指向自己"
+  },
+  {
+   "name": "柱状图只有一根柱子",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/6/v/bars": [
+     {
+      "label": "旧纪录",
+      "value": 62,
+      "note": "26.4"
+     }
+    ]
+   },
+   "has": "至少 2 项"
+  },
+  {
+   "name": "柱状图的条长超过 100",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/6/v/bars/0/value": 120
+   },
+   "has": "不能大于 100"
+  },
+  {
+   "name": "大数字的小数位太多",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/9/v/decimals": 7
+   },
+   "has": "不能大于 4"
+  },
+  {
+   "name": "大数字没有说明",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/9/v": {
+     "value": 8
+    }
+   },
+   "has": "缺少必填字段 label"
+  },
+  {
+   "name": "噪点显影步数是 1",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/5/v/steps": 1
+   },
+   "has": "不能小于 2"
+  },
+  {
+   "name": "流程的节点是数字（不能崩）",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/3/v/nodes": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "has": "必须是字符串"
+  },
+  {
+   "name": "流程节点带了不认识的小字键",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/3/v/nodes": [
+     {
+      "text": "切词",
+      "note": "x"
+     }
+    ]
+   },
+   "has": "不符合任何一种允许的写法"
+  },
+  {
+   "name": "四宫格只有一张",
+   "valid": false,
+   "from": "epB",
+   "set": {
+    "scenes/5/v/cards": [
+     {
+      "k": "等待",
+      "t": "五秒视频几秒出"
+     }
+    ]
+   },
+   "has": "至少 2 项"
+  },
+  {
+   "name": "配图路径不是图片",
+   "valid": false,
+   "from": "epB",
+   "set": {
+    "scenes/2/v/src": "docs/start.pdf"
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "要点的小图标空着",
+   "valid": false,
+   "from": "epB",
+   "set": {
+    "scenes/1/v/items/0/icon": ""
+   },
+   "has": "格式不对"
+  },
+  {
+   "name": "金句太长（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epB",
+   "set": {
+    "scenes/4/v/text": "这一行字写得实在是太太长了，不管放在哪里都放不下，一定要拦下来才行，再多写几个字"
+   },
+   "has": "金句太长"
+  },
+  {
+   "name": "流程的节点太长（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "scenes/3/v/nodes": [
+     "把整句切成一个一个的词",
+     "标位置",
+     "互相看",
+     "猜下一个"
+    ]
+   },
+   "has": "流程的节点太长"
+  },
+  {
+   "name": "对比的要点太长（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "scenes/1/v/left/items": [
+     "一个词一个词读读读读读读读读读读读读"
+    ]
+   },
+   "has": "对比的要点太长"
+  },
+  {
+   "name": "开场小字太长（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "scenes/0/v/sub": "二零一七年谷歌大脑八位研究员联名发表在神经信息处理系统大会上的一篇论文"
+   },
+   "has": "开场小字太长"
+  },
+  {
+   "name": "歌名太长（错误）",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "lyrics/title": "这是一首关于注意力的很长的歌名"
+   },
+   "has": "歌名太长"
+  },
+  {
+   "name": "歌词一行太短（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "lyrics/lines/0/0": "短"
+   },
+   "has": "歌词太短"
+  },
+  {
+   "name": "歌词一行太长（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "lyrics/lines/0/0": "这一行字写得实在是太太长了，不管放在哪里都放"
+   },
+   "has": "歌词太长"
+  },
+  {
+   "name": "歌词只有 3 段",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "lyrics/lines": [
+     [
+      "一句话拆成许多词",
+      "每个词都看向彼此"
+     ],
+     [
+      "远的近的一起算",
+      "不用一步一步走过去"
+     ],
+     [
+      "八张显卡训了三天",
+      "错误率降了一截"
+     ]
+    ]
+   },
+   "has": "至少 4 项"
+  },
+  {
+   "name": "一段歌词有三行",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "lyrics/lines/0": [
+     "一",
+     "二",
+     "三"
+    ]
+   },
+   "has": "最多 2 项"
+  },
+  {
+   "name": "bpm 超过 128",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "lyrics/bpm": 200
+   },
+   "has": "不能大于 128"
+  },
+  {
+   "name": "伴奏型乱写",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "lyrics/beat": "jazz"
+   },
+   "has": "只能是「rap」/「lofi」/「trap」/「house」之一"
+  },
+  {
+   "name": "style 里写的 BPM 和 bpm 对不上（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "lyrics/style": "Lo-fi 说唱 · 92 BPM"
+   },
+   "has": "对不上"
+  },
+  {
+   "name": "lineSecs 和伴奏型对不上（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "lyrics/lineSecs": 2.9
+   },
+   "has": "lineSecs 应该是 3.5"
+  },
+  {
+   "name": "某一镜缺解说",
+   "valid": false,
+   "from": "epA",
+   "set": {
+    "scenes/3/n": "  "
+   },
+   "has": "缺解说"
+  },
+  {
+   "name": "整集没有数字或对比画面（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epB",
+   "set": {
+    "scenes/3": {
+     "t": "bullets",
+     "n": "这篇论文换了思路，一共三个改动：把整段视频看成一个点，给这个点找一条直路，然后一次走到终点不再折返。",
+     "v": {
+      "items": [
+       {
+        "icon": "🎯",
+        "title": "整段视频",
+        "desc": "压成一条直线上的一个点"
+       },
+       {
+        "icon": "🛣️",
+        "title": "直路",
+        "desc": "起点到终点不绕弯"
+       },
+       {
+        "icon": "⚡",
+        "title": "一步",
+        "desc": "不用来回去噪几十次"
+       }
+      ],
+      "note": "三处改动缺一不可"
+     }
+    }
+   },
+   "has": "整集没有一个数字或对比画面"
+  },
+  {
+   "name": "有讲课腔（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "scenes/3/n": "首先把句子切成词，其次给每个词标上位置，然后让它们互相看，最后猜出下一个词。"
+   },
+   "has": "讲课腔：首先、其次"
+  },
+  {
+   "name": "一镜解说偏长（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "epA",
+   "set": {
+    "scenes/3/n": "整件事分四步：先把句子切成词，再给每个词标上位置，先把句子切成词，再给每个词标上位置，先把句子切成词，再给每个词标上位置，先把句子切成词，再给每个词标上位置，先把句子切成词，再给每个词标上位置，"
+   },
+   "has": "解说偏长"
+  },
+  {
+   "name": "星球没有登记",
+   "valid": false,
+   "from": "epA",
+   "albums": {},
+   "has": "没有登记"
+  },
+  {
+   "name": "片尾卡片指向不存在的星球",
+   "valid": false,
+   "from": "epB",
+   "set": {
+    "teaser/album": "nope"
+   },
+   "has": "不存在的星球 nope"
+  },
+  {
+   "name": "outro 指向不存在的下一集",
+   "valid": false,
+   "from": "epB",
+   "set": {
+    "scenes/6/v/teaser": "nope-ep"
+   },
+   "has": "outro 指向的下一集「nope-ep」不存在"
+  },
+  {
+   "name": "包的 format 不对",
+   "valid": false,
+   "from": "pack",
+   "set": {
+    "format": "something-else"
+   },
+   "has": "必须是「cosmodog-pack」"
+  },
+  {
+   "name": "包里一集都没有",
+   "valid": false,
+   "from": "pack",
+   "set": {
+    "episodes": []
+   },
+   "has": "至少 1 项"
+  },
+  {
+   "name": "包里混进了一集手写的",
+   "valid": false,
+   "from": "pack",
+   "set": {
+    "episodes": [
+     {
+      "id": "attn-test",
+      "album": "transformer",
+      "ep": 1,
+      "source": "handwritten",
+      "title_zh": "注意力即一切",
+      "title_en": "Attention Is All You Need",
+      "arxiv": "1706.03762",
+      "year": 2017,
+      "venue": "NeurIPS 2017",
+      "org": "Google",
+      "authors": "Ashish Vaswani 等",
+      "score": 9.6,
+      "tags": [
+       "Transformer",
+       "注意力"
+      ],
+      "likes": 1200,
+      "evidence": "一篇论文，换掉了循环网络",
+      "motivation": "循环网络要一个词一个词读，句子一长就忘了开头",
+      "method": "让每个词直接看句子里所有的词，重要的多看几眼",
+      "result": "翻译错误率明显下降，训练还更快",
+      "conclusion": "注意力成了后来所有大模型的地基",
+      "teaser": null,
+      "scenes": [
+       {
+        "t": "hook",
+        "n": "二零一七年，八位谷歌研究员发了一篇论文，标题只有四个词，却把整个行业拐了一个弯。",
+        "v": {
+         "lines": [
+          "一句话",
+          "**让机器读懂上下文**"
+         ],
+         "sub": "2017 · Google · 8 位作者",
+         "badges": [
+          "注意力"
+         ]
+        }
+       },
+       {
+        "t": "compare",
+        "n": "在那之前，机器读句子像走独木桥，一个词一个词往前挪，走到后面就把开头忘得干干净净。",
+        "v": {
+         "left": {
+          "label": "以前",
+          "icon": "🐢",
+          "items": [
+           "一个词一个词读",
+           "记不住远处"
+          ]
+         },
+         "right": {
+          "label": "现在",
+          "icon": "⚡",
+          "items": [
+           "整句一起看",
+           "远近都能对上"
+          ]
+         }
+        }
+       },
+       {
+        "t": "attention",
+        "n": "他们的办法是让每个词直接看向句子里所有的词，重要的多看几眼，不重要的扫一眼就过去。",
+        "v": {
+         "tokens": [
+          "The",
+          "animal",
+          "didn't",
+          "cross",
+          "the",
+          "street",
+          "because",
+          "it",
+          "was",
+          "tired"
+         ],
+         "from": 7,
+         "to": [
+          1,
+          9
+         ],
+         "note": "it 指的是 animal"
+        }
+       },
+       {
+        "t": "flow",
+        "n": "整件事分四步：先把句子切成词，再给每个词标上位置，然后让它们互相看一眼，最后猜出下一个词。",
+        "v": {
+         "nodes": [
+          "切词",
+          "标位置",
+          "互相看",
+          "猜下一个"
+         ],
+         "note": "八层这样的结构叠起来"
+        }
+       },
+       {
+        "t": "loop",
+        "n": "训练的时候它反复转圈：猜一次，对一对答案，算出差了多少，再把参数往对的方向拧一点，几百万圈下来就学会了。",
+        "v": {
+         "nodes": [
+          "预测",
+          "打分",
+          "更新"
+         ]
+        }
+       },
+       {
+        "t": "noise",
+        "n": "参数一开始是乱的，像一张全是噪点的图，转的圈数多了，结构才一点点显影出来，最后连成一张完整的画面。",
+        "v": {
+         "label": "训练中",
+         "steps": 6
+        }
+       },
+       {
+        "t": "bars",
+        "n": "结果是翻译质量超过了当时所有公开的系统，英语到德语这一项领先了一截，而且训练时间只用了别人的零头。",
+        "v": {
+         "title": "英语到德语翻译",
+         "bars": [
+          {
+           "label": "旧纪录",
+           "value": 62,
+           "note": "26.4"
+          },
+          {
+           "label": "这篇",
+           "value": 88,
+           "note": "28.4"
+          }
+         ]
+        }
+       },
+       {
+        "t": "curve",
+        "n": "更关键的是下面这条线：数据越多、模型越大，误差就一直往下掉，一直看不到头，这件事后来被反复验证。",
+        "v": {
+         "label": "困惑度",
+         "xLabel": "训练步数",
+         "yLabel": "困惑度",
+         "dots": 7
+        }
+       },
+       {
+        "t": "chain",
+        "n": "从那以后，文字先变成向量，向量之间互相看，再变成输出，这条流水线成了所有大模型的标配。",
+        "v": {
+         "nodes": [
+          "文字",
+          "向量",
+          "注意力",
+          "输出"
+         ],
+         "label": "大模型的流水线"
+        }
+       },
+       {
+        "t": "counter",
+        "n": "训练只用了八张显卡，跑了三天半，放在今天，一台桌面电脑就够把它重新训一遍。",
+        "v": {
+         "value": 8,
+         "unit": "张",
+         "label": "训练用的显卡",
+         "pre": "2017 年的谷歌",
+         "sub": "三天半训完"
+        }
+       },
+       {
+        "t": "outro",
+        "n": "下一站，去看看另一群人怎么让机器学会以假乱真。",
+        "v": {
+         "teaser": "gan"
+        }
+       }
+      ],
+      "lyrics": {
+       "title": "注意力之歌",
+       "style": "Lo-fi 说唱 · 88 BPM",
+       "bpm": 88,
+       "beat": "lofi",
+       "lineSecs": 3.5,
+       "lines": [
+        [
+         "一句话拆成许多词",
+         "每个词都看向彼此"
+        ],
+        [
+         "远的近的一起算",
+         "不用一步一步走过去"
+        ],
+        [
+         "八张显卡训了三天",
+         "错误率降了一截"
+        ],
+        [
+         "读完这一整句上下文",
+         "它知道代词说的是谁"
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "has": "必须是「today」"
+  },
+  {
+   "name": "包里的集没写日期",
+   "valid": false,
+   "from": "pack",
+   "remove": [
+    "episodes/0/submitted"
+   ],
+   "has": "缺少必填字段 submitted"
+  },
+  {
+   "name": "包里的集 id 和日期对不上",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/id": "p20261203-1"
+   },
+   "has": "id 应该以 p20261204- 开头"
+  },
+  {
+   "name": "包里的集日期和包不一致（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "pack",
+   "set": {
+    "episodes/0/submitted": "2026-12-03",
+    "episodes/0/id": "p20261203-1"
+   },
+   "has": "和更新包的日期 2026-12-04 对不上"
+  },
+  {
+   "name": "包里的集日期和包不一致（严格）",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/submitted": "2026-12-03",
+    "episodes/0/id": "p20261203-1"
+   },
+   "has": "对不上"
+  },
+  {
+   "name": "预印本给了 9.9 分（提醒）",
+   "valid": true,
+   "warns": 1,
+   "from": "pack",
+   "set": {
+    "episodes/0/score": 9.9
+   },
+   "has": "score 不要超过 9.3"
+  },
+  {
+   "name": "预印本给了 9.9 分（严格）",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/score": 9.9
+   },
+   "has": "score 不要超过 9.3"
+  },
+  {
+   "name": "自动生成的一镜不到 20 字（严格）",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/scenes/3/n": "省下来的办法有三条。"
+   },
+   "has": "生成的每一镜至少 20 字"
+  },
+  {
+   "name": "自动生成的有讲课腔（严格）",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/scenes/5/n": "综上所述，算力不够的时候，把流程里的浪费找出来，比堆卡更管用。"
+   },
+   "has": "讲课腔"
+  },
+  {
+   "name": "自动生成的歌词一行只有 3 个字（严格）",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/lyrics/lines/3/0": "卡不够"
+   },
+   "has": "要在 5~19 个字"
+  },
+  {
+   "name": "自动生成的全片太短（严格）",
+   "valid": false,
+   "strict": true,
+   "from": "pack",
+   "set": {
+    "episodes/0/scenes": [
+     {
+      "t": "hook",
+      "n": "四张工作站显卡，三天时间，不到五十个小时，他们从零开始训出了一个会做梦的世界模型，你走一步，它就把画面往下演一步。",
+      "v": {
+       "lines": [
+        "四张显卡",
+        "**三天造一个世界**"
+       ],
+       "sub": "2026 · 预印本"
+      }
+     },
+     {
+      "t": "compare",
+      "n": "别的团队用几百张卡跑上几个月，这一篇把流程里每一",
+      "v": {
+       "left": {
+        "label": "以前",
+        "items": [
+         "几百张卡",
+         "几个月"
+        ]
+       },
+       "right": {
+        "label": "这篇",
+        "items": [
+         "四张卡",
+         "三天"
+        ]
+       }
+      }
+     },
+     {
+      "t": "bars",
+      "n": "画面质量上它和两个开源对手打了个平手，有几项指标",
+      "v": {
+       "title": "训练花费",
+       "bars": [
+        {
+         "label": "对手甲",
+         "value": 100,
+         "note": "六千多美元"
+        },
+        {
+         "label": "对手乙",
+         "value": 90,
+         "note": "五千多美元"
+        },
+        {
+         "label": "这篇",
+         "value": 6,
+         "note": "约 335 美元"
+        }
+       ]
+      }
+     },
+     {
+      "t": "bullets",
+      "n": "省下来的办法有三条：模型改小、数据挑精、训练步数",
+      "v": {
+       "items": [
+        {
+         "icon": "✂️",
+         "title": "模型改小",
+         "desc": "参数量砍到零头"
+        },
+        {
+         "icon": "🍒",
+         "title": "数据挑精",
+         "desc": "只留有用的片段"
+        },
+        {
+         "icon": "✌️",
+         "title": "步数减半",
+         "desc": "更早开始收敛"
+        }
+       ]
+      }
+     },
+     {
+      "t": "counter",
+      "n": "最后算下来，这一趟训练总共花了三百三十五美元，比",
+      "v": {
+       "value": 335,
+       "unit": "美元",
+       "label": "训练总花费",
+       "pre": "四张工作站显卡",
+       "sub": "不到对手的十九分之一"
+      }
+     },
+     {
+      "t": "takeaway",
+      "n": "这篇最值得记的一点是：算力不够的时候，先把流程里",
+      "v": {
+       "label": "一句话",
+       "text": "**不是卡不够，是浪费太多**",
+       "sub": "先找浪费，再谈堆卡"
+      }
+     },
+     {
+      "t": "outro",
+      "n": "明天见，我们接着看下一篇新鲜出炉的论文。",
+      "v": {
+       "teaser": null
+      }
+     }
+    ]
+   },
+   "has": "要在 280~460 字"
+  },
+  {
+   "name": "同一个包里两集讲同一篇论文",
+   "valid": false,
+   "doc": {
+    "format": "cosmodog-pack",
+    "version": 1,
+    "date": "2026-12-04",
+    "episodes": [
+     {
+      "id": "p20261204-1",
+      "album": "today",
+      "ep": 1,
+      "source": "pack",
+      "submitted": "2026-12-04",
+      "title_zh": "不到五十小时造一个世界",
+      "title_en": "A Minecraft World Model from Scratch",
+      "arxiv": "2512.00001",
+      "year": 2026,
+      "venue": "arXiv 2026",
+      "authors": "Jane Doe 等",
+      "score": 9.0,
+      "tags": [
+       "世界模型"
+      ],
+      "likes": 320,
+      "evidence": "四张显卡就训出一个能跑的世界模型",
+      "motivation": "世界模型通常要几百张卡训几个月",
+      "method": "小的架构加上精简的数据流程",
+      "result": "四张工作站显卡三天训完，效果接近大模型",
+      "conclusion": "小团队也能做出世界模型了",
+      "scenes": [
+       {
+        "t": "hook",
+        "n": "四张工作站显卡，三天时间，不到五十个小时，他们从零开始训出了一个会做梦的世界模型，你走一步，它就把画面往下演一步。",
+        "v": {
+         "lines": [
+          "四张显卡",
+          "**三天造一个世界**"
+         ],
+         "sub": "2026 · 预印本"
+        }
+       },
+       {
+        "t": "compare",
+        "n": "别的团队用几百张卡跑上几个月，这一篇把流程里每一步都压到最省，最后只花了对手的一个零头，效果却没有落下多少。",
+        "v": {
+         "left": {
+          "label": "以前",
+          "items": [
+           "几百张卡",
+           "几个月"
+          ]
+         },
+         "right": {
+          "label": "这篇",
+          "items": [
+           "四张卡",
+           "三天"
+          ]
+         }
+        }
+       },
+       {
+        "t": "bars",
+        "n": "画面质量上它和两个开源对手打了个平手，有几项指标还更好看，训练花费却只有人家的十九分之一，这笔账怎么算都划算。",
+        "v": {
+         "title": "训练花费",
+         "bars": [
+          {
+           "label": "对手甲",
+           "value": 100,
+           "note": "六千多美元"
+          },
+          {
+           "label": "对手乙",
+           "value": 90,
+           "note": "五千多美元"
+          },
+          {
+           "label": "这篇",
+           "value": 6,
+           "note": "约 335 美元"
+          }
+         ]
+        }
+       },
+       {
+        "t": "bullets",
+        "n": "省下来的办法有三条：模型改小、数据挑精、训练步数砍半，每一条单看都不新鲜，难的是合在一起还照样管用。",
+        "v": {
+         "items": [
+          {
+           "icon": "✂️",
+           "title": "模型改小",
+           "desc": "参数量砍到零头"
+          },
+          {
+           "icon": "🍒",
+           "title": "数据挑精",
+           "desc": "只留有用的片段"
+          },
+          {
+           "icon": "✌️",
+           "title": "步数减半",
+           "desc": "更早开始收敛"
+          }
+         ]
+        }
+       },
+       {
+        "t": "counter",
+        "n": "最后算下来，这一趟训练总共花了三百三十五美元，比一张旗舰显卡还便宜，过去只有大厂玩得起的东西，现在小团队也做得起。",
+        "v": {
+         "value": 335,
+         "unit": "美元",
+         "label": "训练总花费",
+         "pre": "四张工作站显卡",
+         "sub": "不到对手的十九分之一"
+        }
+       },
+       {
+        "t": "takeaway",
+        "n": "这篇最值得记的一点是：算力不够的时候，先把流程里的浪费一条条找出来，比硬着头皮堆卡要管用得多。",
+        "v": {
+         "label": "一句话",
+         "text": "**不是卡不够，是浪费太多**",
+         "sub": "先找浪费，再谈堆卡"
+        }
+       },
+       {
+        "t": "outro",
+        "n": "明天见，我们接着看下一篇新鲜出炉的论文。",
+        "v": {
+         "teaser": null
+        }
+       }
+      ],
+      "lyrics": {
+       "title": "四张卡造世界",
+       "style": "Lo-fi 说唱 · 84 BPM",
+       "bpm": 84,
+       "beat": "lofi",
+       "lineSecs": 3.5,
+       "lines": [
+        [
+         "四张显卡开机转",
+         "三天造出一个世界"
+        ],
+        [
+         "不到五十个小时",
+         "对手花了几个零头"
+        ],
+        [
+         "三百三十五美元",
+         "比一张旗舰卡还便宜"
+        ],
+        [
+         "不是卡不够用",
+         "是浪费实在太多"
+        ]
+       ]
+      }
+     },
+     {
+      "id": "p20261204-2",
+      "album": "today",
+      "ep": 2,
+      "source": "pack",
+      "submitted": "2026-12-04",
+      "title_zh": "不到五十小时造一个世界",
+      "title_en": "A Minecraft World Model from Scratch",
+      "arxiv": "2512.00001",
+      "year": 2026,
+      "venue": "arXiv 2026",
+      "authors": "Jane Doe 等",
+      "score": 9.0,
+      "tags": [
+       "世界模型"
+      ],
+      "likes": 320,
+      "evidence": "四张显卡就训出一个能跑的世界模型",
+      "motivation": "世界模型通常要几百张卡训几个月",
+      "method": "小的架构加上精简的数据流程",
+      "result": "四张工作站显卡三天训完，效果接近大模型",
+      "conclusion": "小团队也能做出世界模型了",
+      "scenes": [
+       {
+        "t": "hook",
+        "n": "四张工作站显卡，三天时间，不到五十个小时，他们从零开始训出了一个会做梦的世界模型，你走一步，它就把画面往下演一步。",
+        "v": {
+         "lines": [
+          "四张显卡",
+          "**三天造一个世界**"
+         ],
+         "sub": "2026 · 预印本"
+        }
+       },
+       {
+        "t": "compare",
+        "n": "别的团队用几百张卡跑上几个月，这一篇把流程里每一步都压到最省，最后只花了对手的一个零头，效果却没有落下多少。",
+        "v": {
+         "left": {
+          "label": "以前",
+          "items": [
+           "几百张卡",
+           "几个月"
+          ]
+         },
+         "right": {
+          "label": "这篇",
+          "items": [
+           "四张卡",
+           "三天"
+          ]
+         }
+        }
+       },
+       {
+        "t": "bars",
+        "n": "画面质量上它和两个开源对手打了个平手，有几项指标还更好看，训练花费却只有人家的十九分之一，这笔账怎么算都划算。",
+        "v": {
+         "title": "训练花费",
+         "bars": [
+          {
+           "label": "对手甲",
+           "value": 100,
+           "note": "六千多美元"
+          },
+          {
+           "label": "对手乙",
+           "value": 90,
+           "note": "五千多美元"
+          },
+          {
+           "label": "这篇",
+           "value": 6,
+           "note": "约 335 美元"
+          }
+         ]
+        }
+       },
+       {
+        "t": "bullets",
+        "n": "省下来的办法有三条：模型改小、数据挑精、训练步数砍半，每一条单看都不新鲜，难的是合在一起还照样管用。",
+        "v": {
+         "items": [
+          {
+           "icon": "✂️",
+           "title": "模型改小",
+           "desc": "参数量砍到零头"
+          },
+          {
+           "icon": "🍒",
+           "title": "数据挑精",
+           "desc": "只留有用的片段"
+          },
+          {
+           "icon": "✌️",
+           "title": "步数减半",
+           "desc": "更早开始收敛"
+          }
+         ]
+        }
+       },
+       {
+        "t": "counter",
+        "n": "最后算下来，这一趟训练总共花了三百三十五美元，比一张旗舰显卡还便宜，过去只有大厂玩得起的东西，现在小团队也做得起。",
+        "v": {
+         "value": 335,
+         "unit": "美元",
+         "label": "训练总花费",
+         "pre": "四张工作站显卡",
+         "sub": "不到对手的十九分之一"
+        }
+       },
+       {
+        "t": "takeaway",
+        "n": "这篇最值得记的一点是：算力不够的时候，先把流程里的浪费一条条找出来，比硬着头皮堆卡要管用得多。",
+        "v": {
+         "label": "一句话",
+         "text": "**不是卡不够，是浪费太多**",
+         "sub": "先找浪费，再谈堆卡"
+        }
+       },
+       {
+        "t": "outro",
+        "n": "明天见，我们接着看下一篇新鲜出炉的论文。",
+        "v": {
+         "teaser": null
+        }
+       }
+      ],
+      "lyrics": {
+       "title": "四张卡造世界",
+       "style": "Lo-fi 说唱 · 84 BPM",
+       "bpm": 84,
+       "beat": "lofi",
+       "lineSecs": 3.5,
+       "lines": [
+        [
+         "四张显卡开机转",
+         "三天造出一个世界"
+        ],
+        [
+         "不到五十个小时",
+         "对手花了几个零头"
+        ],
+        [
+         "三百三十五美元",
+         "比一张旗舰卡还便宜"
+        ],
+        [
+         "不是卡不够用",
+         "是浪费实在太多"
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "has": "讲的是同一篇论文"
+  },
+  {
+   "name": "同一个包里两集的集数重复",
+   "valid": false,
+   "doc": {
+    "format": "cosmodog-pack",
+    "version": 1,
+    "date": "2026-12-04",
+    "episodes": [
+     {
+      "id": "p20261204-1",
+      "album": "today",
+      "ep": 1,
+      "source": "pack",
+      "submitted": "2026-12-04",
+      "title_zh": "不到五十小时造一个世界",
+      "title_en": "A Minecraft World Model from Scratch",
+      "arxiv": "2512.00001",
+      "year": 2026,
+      "venue": "arXiv 2026",
+      "authors": "Jane Doe 等",
+      "score": 9.0,
+      "tags": [
+       "世界模型"
+      ],
+      "likes": 320,
+      "evidence": "四张显卡就训出一个能跑的世界模型",
+      "motivation": "世界模型通常要几百张卡训几个月",
+      "method": "小的架构加上精简的数据流程",
+      "result": "四张工作站显卡三天训完，效果接近大模型",
+      "conclusion": "小团队也能做出世界模型了",
+      "scenes": [
+       {
+        "t": "hook",
+        "n": "四张工作站显卡，三天时间，不到五十个小时，他们从零开始训出了一个会做梦的世界模型，你走一步，它就把画面往下演一步。",
+        "v": {
+         "lines": [
+          "四张显卡",
+          "**三天造一个世界**"
+         ],
+         "sub": "2026 · 预印本"
+        }
+       },
+       {
+        "t": "compare",
+        "n": "别的团队用几百张卡跑上几个月，这一篇把流程里每一步都压到最省，最后只花了对手的一个零头，效果却没有落下多少。",
+        "v": {
+         "left": {
+          "label": "以前",
+          "items": [
+           "几百张卡",
+           "几个月"
+          ]
+         },
+         "right": {
+          "label": "这篇",
+          "items": [
+           "四张卡",
+           "三天"
+          ]
+         }
+        }
+       },
+       {
+        "t": "bars",
+        "n": "画面质量上它和两个开源对手打了个平手，有几项指标还更好看，训练花费却只有人家的十九分之一，这笔账怎么算都划算。",
+        "v": {
+         "title": "训练花费",
+         "bars": [
+          {
+           "label": "对手甲",
+           "value": 100,
+           "note": "六千多美元"
+          },
+          {
+           "label": "对手乙",
+           "value": 90,
+           "note": "五千多美元"
+          },
+          {
+           "label": "这篇",
+           "value": 6,
+           "note": "约 335 美元"
+          }
+         ]
+        }
+       },
+       {
+        "t": "bullets",
+        "n": "省下来的办法有三条：模型改小、数据挑精、训练步数砍半，每一条单看都不新鲜，难的是合在一起还照样管用。",
+        "v": {
+         "items": [
+          {
+           "icon": "✂️",
+           "title": "模型改小",
+           "desc": "参数量砍到零头"
+          },
+          {
+           "icon": "🍒",
+           "title": "数据挑精",
+           "desc": "只留有用的片段"
+          },
+          {
+           "icon": "✌️",
+           "title": "步数减半",
+           "desc": "更早开始收敛"
+          }
+         ]
+        }
+       },
+       {
+        "t": "counter",
+        "n": "最后算下来，这一趟训练总共花了三百三十五美元，比一张旗舰显卡还便宜，过去只有大厂玩得起的东西，现在小团队也做得起。",
+        "v": {
+         "value": 335,
+         "unit": "美元",
+         "label": "训练总花费",
+         "pre": "四张工作站显卡",
+         "sub": "不到对手的十九分之一"
+        }
+       },
+       {
+        "t": "takeaway",
+        "n": "这篇最值得记的一点是：算力不够的时候，先把流程里的浪费一条条找出来，比硬着头皮堆卡要管用得多。",
+        "v": {
+         "label": "一句话",
+         "text": "**不是卡不够，是浪费太多**",
+         "sub": "先找浪费，再谈堆卡"
+        }
+       },
+       {
+        "t": "outro",
+        "n": "明天见，我们接着看下一篇新鲜出炉的论文。",
+        "v": {
+         "teaser": null
+        }
+       }
+      ],
+      "lyrics": {
+       "title": "四张卡造世界",
+       "style": "Lo-fi 说唱 · 84 BPM",
+       "bpm": 84,
+       "beat": "lofi",
+       "lineSecs": 3.5,
+       "lines": [
+        [
+         "四张显卡开机转",
+         "三天造出一个世界"
+        ],
+        [
+         "不到五十个小时",
+         "对手花了几个零头"
+        ],
+        [
+         "三百三十五美元",
+         "比一张旗舰卡还便宜"
+        ],
+        [
+         "不是卡不够用",
+         "是浪费实在太多"
+        ]
+       ]
+      }
+     },
+     {
+      "id": "p20261204-2",
+      "album": "today",
+      "ep": 1,
+      "source": "pack",
+      "submitted": "2026-12-04",
+      "title_zh": "不到五十小时造一个世界",
+      "title_en": "A Minecraft World Model from Scratch",
+      "arxiv": "2512.00002",
+      "year": 2026,
+      "venue": "arXiv 2026",
+      "authors": "Jane Doe 等",
+      "score": 9.0,
+      "tags": [
+       "世界模型"
+      ],
+      "likes": 320,
+      "evidence": "四张显卡就训出一个能跑的世界模型",
+      "motivation": "世界模型通常要几百张卡训几个月",
+      "method": "小的架构加上精简的数据流程",
+      "result": "四张工作站显卡三天训完，效果接近大模型",
+      "conclusion": "小团队也能做出世界模型了",
+      "scenes": [
+       {
+        "t": "hook",
+        "n": "四张工作站显卡，三天时间，不到五十个小时，他们从零开始训出了一个会做梦的世界模型，你走一步，它就把画面往下演一步。",
+        "v": {
+         "lines": [
+          "四张显卡",
+          "**三天造一个世界**"
+         ],
+         "sub": "2026 · 预印本"
+        }
+       },
+       {
+        "t": "compare",
+        "n": "别的团队用几百张卡跑上几个月，这一篇把流程里每一步都压到最省，最后只花了对手的一个零头，效果却没有落下多少。",
+        "v": {
+         "left": {
+          "label": "以前",
+          "items": [
+           "几百张卡",
+           "几个月"
+          ]
+         },
+         "right": {
+          "label": "这篇",
+          "items": [
+           "四张卡",
+           "三天"
+          ]
+         }
+        }
+       },
+       {
+        "t": "bars",
+        "n": "画面质量上它和两个开源对手打了个平手，有几项指标还更好看，训练花费却只有人家的十九分之一，这笔账怎么算都划算。",
+        "v": {
+         "title": "训练花费",
+         "bars": [
+          {
+           "label": "对手甲",
+           "value": 100,
+           "note": "六千多美元"
+          },
+          {
+           "label": "对手乙",
+           "value": 90,
+           "note": "五千多美元"
+          },
+          {
+           "label": "这篇",
+           "value": 6,
+           "note": "约 335 美元"
+          }
+         ]
+        }
+       },
+       {
+        "t": "bullets",
+        "n": "省下来的办法有三条：模型改小、数据挑精、训练步数砍半，每一条单看都不新鲜，难的是合在一起还照样管用。",
+        "v": {
+         "items": [
+          {
+           "icon": "✂️",
+           "title": "模型改小",
+           "desc": "参数量砍到零头"
+          },
+          {
+           "icon": "🍒",
+           "title": "数据挑精",
+           "desc": "只留有用的片段"
+          },
+          {
+           "icon": "✌️",
+           "title": "步数减半",
+           "desc": "更早开始收敛"
+          }
+         ]
+        }
+       },
+       {
+        "t": "counter",
+        "n": "最后算下来，这一趟训练总共花了三百三十五美元，比一张旗舰显卡还便宜，过去只有大厂玩得起的东西，现在小团队也做得起。",
+        "v": {
+         "value": 335,
+         "unit": "美元",
+         "label": "训练总花费",
+         "pre": "四张工作站显卡",
+         "sub": "不到对手的十九分之一"
+        }
+       },
+       {
+        "t": "takeaway",
+        "n": "这篇最值得记的一点是：算力不够的时候，先把流程里的浪费一条条找出来，比硬着头皮堆卡要管用得多。",
+        "v": {
+         "label": "一句话",
+         "text": "**不是卡不够，是浪费太多**",
+         "sub": "先找浪费，再谈堆卡"
+        }
+       },
+       {
+        "t": "outro",
+        "n": "明天见，我们接着看下一篇新鲜出炉的论文。",
+        "v": {
+         "teaser": null
+        }
+       }
+      ],
+      "lyrics": {
+       "title": "四张卡造世界",
+       "style": "Lo-fi 说唱 · 84 BPM",
+       "bpm": 84,
+       "beat": "lofi",
+       "lineSecs": 3.5,
+       "lines": [
+        [
+         "四张显卡开机转",
+         "三天造出一个世界"
+        ],
+        [
+         "不到五十个小时",
+         "对手花了几个零头"
+        ],
+        [
+         "三百三十五美元",
+         "比一张旗舰卡还便宜"
+        ],
+        [
+         "不是卡不够用",
+         "是浪费实在太多"
+        ]
+       ]
+      }
+     }
+    ]
+   },
+   "has": "2026-12-04 这一天里 ep 编号 1 重复"
+  },
+  {
+   "name": "一串集里 id 重复",
+   "valid": false,
+   "doc": [
+    {
+     "id": "flow-test",
+     "album": "diffusion",
+     "ep": 2,
+     "source": "handwritten",
+     "title_zh": "一段视频一口气生成",
+     "title_en": "Flow Matching for Video",
+     "url": "https://example.com/flow-video",
+     "year": 2025,
+     "venue": "ICLR 2025",
+     "authors": "李明 等",
+     "score": 9.1,
+     "tags": [
+      "视频生成"
+     ],
+     "likes": 860,
+     "evidence": "不用一帧一帧慢慢磨",
+     "motivation": "视频模型要一帧一帧去噪，生成一段视频要等很久",
+     "method": "把整段视频压成一条直线上的点，一步走到终点",
+     "result": "速度比扩散模型快好几倍，画面质量没有掉",
+     "conclusion": "一步生成可能是视频模型的下一个方向",
+     "teaser": {
+      "label": "下一集",
+      "title": "潜空间扩散",
+      "album": "diffusion"
+     },
+     "scenes": [
+      {
+       "t": "hook",
+       "n": "以前的视频模型像挤牙膏，一帧一帧往外挤，想等一段五秒的视频出来，你可以先去泡一杯咖啡再回来看。",
+       "v": {
+        "lines": [
+         "五秒视频",
+         "**一步到位**"
+        ]
+       }
+      },
+      {
+       "t": "bullets",
+       "n": "这篇论文换了思路，一共三个改动：把整段视频看成一个点，给这个点找一条直路，然后一次走到终点不再折返。",
+       "v": {
+        "items": [
+         {
+          "icon": "🎯",
+          "title": "整段视频",
+          "desc": "压成一条直线上的一个点"
+         },
+         {
+          "icon": "🛣️",
+          "title": "直路",
+          "desc": "起点到终点不绕弯"
+         },
+         {
+          "icon": "⚡",
+          "title": "一步",
+          "desc": "不用来回去噪几十次"
+         }
+        ],
+        "note": "三处改动缺一不可"
+       }
+      },
+      {
+       "t": "figure",
+       "n": "图里左边是老办法走的弯路，绕来绕去走了几十步才到；右边是新办法走的直路，同样的起点和终点，路程短了一大截。",
+       "v": {
+        "src": "docs/start.jpg",
+        "caption": "论文图 2：两条路径的对比"
+       }
+      },
+      {
+       "t": "bars",
+       "n": "速度上的差距最直观：生成同样一段视频，老办法要等半分钟，新办法只要几秒，画面质量却几乎没有掉。",
+       "v": {
+        "title": "生成一段视频要多久",
+        "bars": [
+         {
+          "label": "扩散模型",
+          "value": 90,
+          "note": "几十秒"
+         },
+         {
+          "label": "这篇",
+          "value": 12,
+          "note": "几秒"
+         }
+        ]
+       }
+      },
+      {
+       "t": "takeaway",
+       "n": "一句话说就是：生成视频不一定要慢慢磨，方向找准的话，一步就能跨到终点，中间那些反复全是浪费。",
+       "v": {
+        "label": "记住这句",
+        "text": "视频生成，**不必一帧一帧磨**",
+        "sub": "一步走到的直路"
+       }
+      },
+      {
+       "t": "quad",
+       "n": "它带来的变化有四块：等待变短、成本变低、长视频前后更稳、以及在手机这样的小设备上也跑得动。",
+       "v": {
+        "label": "意味着什么",
+        "cards": [
+         {
+          "k": "等待",
+          "t": "五秒视频几秒出"
+         },
+         {
+          "k": "成本",
+          "t": "算力省了一大半"
+         },
+         {
+          "k": "长视频",
+          "t": "前后帧更连贯"
+         },
+         {
+          "k": "终端",
+          "t": "手机上也能跑"
+         }
+        ],
+        "show": 4
+       }
+      },
+      {
+       "t": "outro",
+       "n": "下一集，我们回到源头，看看这一切是从哪一张噪点图开始的。",
+       "v": {
+        "teaser": "attn-test"
+       }
+      }
+     ],
+     "lyrics": {
+      "title": "一张图一段视频",
+      "style": "Trap · 96 BPM",
+      "bpm": 96,
+      "beat": "trap",
+      "lineSecs": 3.2,
+      "lines": [
+       [
+        "一句话拆成许多词",
+        "每个词都看向彼此"
+       ],
+       [
+        "远的近的一起算",
+        "不用一步一步走过去"
+       ],
+       [
+        "八张显卡训了三天",
+        "错误率降了一截"
+       ],
+       [
+        "读完这一整句上下文",
+        "它知道代词说的是谁"
+       ]
+      ]
+     }
+    },
+    {
+     "id": "flow-test",
+     "album": "diffusion",
+     "ep": 3,
+     "source": "handwritten",
+     "title_zh": "一段视频一口气生成",
+     "title_en": "Flow Matching for Video",
+     "url": "https://example.com/flow-video",
+     "year": 2025,
+     "venue": "ICLR 2025",
+     "authors": "李明 等",
+     "score": 9.1,
+     "tags": [
+      "视频生成"
+     ],
+     "likes": 860,
+     "evidence": "不用一帧一帧慢慢磨",
+     "motivation": "视频模型要一帧一帧去噪，生成一段视频要等很久",
+     "method": "把整段视频压成一条直线上的点，一步走到终点",
+     "result": "速度比扩散模型快好几倍，画面质量没有掉",
+     "conclusion": "一步生成可能是视频模型的下一个方向",
+     "teaser": {
+      "label": "下一集",
+      "title": "潜空间扩散",
+      "album": "diffusion"
+     },
+     "scenes": [
+      {
+       "t": "hook",
+       "n": "以前的视频模型像挤牙膏，一帧一帧往外挤，想等一段五秒的视频出来，你可以先去泡一杯咖啡再回来看。",
+       "v": {
+        "lines": [
+         "五秒视频",
+         "**一步到位**"
+        ]
+       }
+      },
+      {
+       "t": "bullets",
+       "n": "这篇论文换了思路，一共三个改动：把整段视频看成一个点，给这个点找一条直路，然后一次走到终点不再折返。",
+       "v": {
+        "items": [
+         {
+          "icon": "🎯",
+          "title": "整段视频",
+          "desc": "压成一条直线上的一个点"
+         },
+         {
+          "icon": "🛣️",
+          "title": "直路",
+          "desc": "起点到终点不绕弯"
+         },
+         {
+          "icon": "⚡",
+          "title": "一步",
+          "desc": "不用来回去噪几十次"
+         }
+        ],
+        "note": "三处改动缺一不可"
+       }
+      },
+      {
+       "t": "figure",
+       "n": "图里左边是老办法走的弯路，绕来绕去走了几十步才到；右边是新办法走的直路，同样的起点和终点，路程短了一大截。",
+       "v": {
+        "src": "docs/start.jpg",
+        "caption": "论文图 2：两条路径的对比"
+       }
+      },
+      {
+       "t": "bars",
+       "n": "速度上的差距最直观：生成同样一段视频，老办法要等半分钟，新办法只要几秒，画面质量却几乎没有掉。",
+       "v": {
+        "title": "生成一段视频要多久",
+        "bars": [
+         {
+          "label": "扩散模型",
+          "value": 90,
+          "note": "几十秒"
+         },
+         {
+          "label": "这篇",
+          "value": 12,
+          "note": "几秒"
+         }
+        ]
+       }
+      },
+      {
+       "t": "takeaway",
+       "n": "一句话说就是：生成视频不一定要慢慢磨，方向找准的话，一步就能跨到终点，中间那些反复全是浪费。",
+       "v": {
+        "label": "记住这句",
+        "text": "视频生成，**不必一帧一帧磨**",
+        "sub": "一步走到的直路"
+       }
+      },
+      {
+       "t": "quad",
+       "n": "它带来的变化有四块：等待变短、成本变低、长视频前后更稳、以及在手机这样的小设备上也跑得动。",
+       "v": {
+        "label": "意味着什么",
+        "cards": [
+         {
+          "k": "等待",
+          "t": "五秒视频几秒出"
+         },
+         {
+          "k": "成本",
+          "t": "算力省了一大半"
+         },
+         {
+          "k": "长视频",
+          "t": "前后帧更连贯"
+         },
+         {
+          "k": "终端",
+          "t": "手机上也能跑"
+         }
+        ],
+        "show": 4
+       }
+      },
+      {
+       "t": "outro",
+       "n": "下一集，我们回到源头，看看这一切是从哪一张噪点图开始的。",
+       "v": {
+        "teaser": "attn-test"
+       }
+      }
+     ],
+     "lyrics": {
+      "title": "一张图一段视频",
+      "style": "Trap · 96 BPM",
+      "bpm": 96,
+      "beat": "trap",
+      "lineSecs": 3.2,
+      "lines": [
+       [
+        "一句话拆成许多词",
+        "每个词都看向彼此"
+       ],
+       [
+        "远的近的一起算",
+        "不用一步一步走过去"
+       ],
+       [
+        "八张显卡训了三天",
+        "错误率降了一截"
+       ],
+       [
+        "读完这一整句上下文",
+        "它知道代词说的是谁"
+       ]
+      ]
+     }
+    }
+   ],
+   "has": "id 重复"
+  },
+  {
+   "name": "星球的 id 和键名不一致",
+   "valid": false,
+   "doc": {
+    "id": "gan",
+    "title": "造假者星球",
+    "sub": "GAN → 扩散 → DiT",
+    "blurb": "看机器怎么学会以假乱真",
+    "color": "#7c5cff",
+    "color2": "#ff5c8a",
+    "ink": "#ffffff",
+    "planet": [
+     "#a99bff",
+     "#6f52e0",
+     "#3a2a80"
+    ]
+   },
+   "kind": "album",
+   "key": "transformer",
+   "has": "id 和键名不一致"
+  },
+  {
+   "name": "星球多了一个字段",
+   "valid": false,
+   "doc": {
+    "id": "gan",
+    "title": "造假者星球",
+    "sub": "GAN → 扩散 → DiT",
+    "blurb": "看机器怎么学会以假乱真",
+    "color": "#7c5cff",
+    "color2": "#ff5c8a",
+    "ink": "#ffffff",
+    "planet": [
+     "#a99bff",
+     "#6f52e0",
+     "#3a2a80"
+    ],
+    "episodes": 9
+   },
+   "kind": "album",
+   "key": "gan",
+   "has": "不认识的字段 episodes"
+  },
+  {
+   "name": "星球的行星只有两个颜色",
+   "valid": false,
+   "doc": {
+    "id": "gan",
+    "title": "造假者星球",
+    "sub": "GAN → 扩散 → DiT",
+    "blurb": "看机器怎么学会以假乱真",
+    "color": "#7c5cff",
+    "color2": "#ff5c8a",
+    "ink": "#ffffff",
+    "planet": [
+     "#a99bff",
+     "#6f52e0"
+    ]
+   },
+   "kind": "album",
+   "key": "gan",
+   "has": "至少 3 项"
+  },
+  {
+   "name": "星球的颜色不是十六进制",
+   "valid": false,
+   "doc": {
+    "id": "gan",
+    "title": "造假者星球",
+    "sub": "GAN → 扩散 → DiT",
+    "blurb": "看机器怎么学会以假乱真",
+    "color": "#7c5cff",
+    "color2": "#ff5c8a",
+    "ink": "white",
+    "planet": [
+     "#a99bff",
+     "#6f52e0",
+     "#3a2a80"
+    ]
+   },
+   "kind": "album",
+   "key": "gan",
+   "has": "格式不对"
+  },
+  {
+   "name": "什么都不是的 JSON",
+   "valid": false,
+   "doc": {
+    "hello": 1
+   },
+   "has": "不符合任何一种允许的写法"
+  },
+  {
+   "name": "根本不是 JSON 对象",
+   "valid": false,
+   "doc": 42,
+   "has": "不符合任何一种允许的写法"
+  }
+ ],
+ "numcases": [
+  {
+   "name": "整数、小数、百分比、缩写",
+   "text": "FVD 是 63.4，错误率 38.6%，模型有 175B 参数，训练用了 1,500 小时",
+   "source": "FVD is 63.4. The hack rate is 38.6% and the model has 175B parameters. Training took 1,500 hours.",
+   "unsupported": [],
+   "ok": [
+    "63.4",
+    "38.6%",
+    "175B",
+    "1,500"
+   ]
+  },
+  {
+   "name": "汉字数字和单位换算",
+   "text": "两千九百张卡，十八万亿 token，一千零五十道题",
+   "source": "We use 2,900 GPUs and 18T tokens on a benchmark of 1,050 questions.",
+   "unsupported": [],
+   "ok": [
+    "两千九百",
+    "十八万亿",
+    "一千零五十"
+   ]
+  },
+  {
+   "name": "原文里没有的数要拦下来",
+   "text": "FVD 是 63.5，用了 1,400 小时",
+   "source": "FVD is 63.4. Training took 1,500 hours.",
+   "unsupported": [
+    "63.5",
+    "1,400"
+   ],
+   "ok": []
+  },
+  {
+   "name": "取整算对上：99,800 → 十万，46.2% → 四十六",
+   "text": "将近十万小时，得分四十六",
+   "source": "Trained on 99,800 H200 hours. It scores 46.2% on the benchmark.",
+   "unsupported": [],
+   "ok": [
+    "十万小时",
+    "四十六"
+   ]
+  },
+  {
+   "name": "时间换算：两天 = 48 hours，三分钟 = 180 seconds",
+   "text": "训练了两天，推理只要三分钟",
+   "source": "Training takes 48 hours and inference takes 180 seconds.",
+   "unsupported": [],
+   "ok": [
+    "两天",
+    "三分钟"
+   ]
+  },
+  {
+   "name": "成、倍、一半",
+   "text": "作弊率涨到四成多，另一个涨了十五倍，参数砍了一半",
+   "source": "Hack rate rises to 43% on one benchmark and by 15 times on another; we halve the parameters.",
+   "unsupported": [],
+   "ok": [
+    "四成多",
+    "十五倍",
+    "一半"
+   ]
+  },
+  {
+   "name": "换算出来的数没有申报就要拦",
+   "text": "从 1% 涨到 15%，也就是十五倍",
+   "source": "The rate rises from 1% to 15%.",
+   "unsupported": [
+    "十五倍"
+   ],
+   "ok": [
+    "1%",
+    "15%"
+   ]
+  },
+  {
+   "name": "模糊数量词：原文里有类似的说法就过",
+   "text": "几千张卡，几十个任务",
+   "source": "It uses thousands of GPUs across dozens of tasks.",
+   "unsupported": [],
+   "ok": [
+    "几千",
+    "几十"
+   ]
+  },
+  {
+   "name": "模糊数量词：原文里没有就提醒",
+   "text": "几千张卡",
+   "source": "It uses 4 GPUs.",
+   "unsupported": [],
+   "warn": [
+    "几千"
+   ]
+  },
+  {
+   "name": "「一个」「第一」这类不算数字",
+   "text": "一个想法，第一步，一张图",
+   "source": "Anything at all.",
+   "unsupported": [],
+   "ok": []
+  },
+  {
+   "name": "绝对化的说法要提醒",
+   "text": "这是史上最快的模型",
+   "source": "It is fast.",
+   "unsupported": [],
+   "warn": [
+    "史上",
+    "最快"
+   ]
+  },
+  {
+   "name": "申报了换算就能验证",
+   "text": "从 1% 涨到 15%，也就是十五倍",
+   "source": "The rate rises from 1% to 15%.",
+   "derived": [
+    {
+     "text": "十五倍",
+     "basis": [
+      1,
+      15
+     ],
+     "how": "15% ÷ 1%"
+    }
+   ],
+   "unsupported": [],
+   "ok": [
+    "十五倍"
+   ]
+  },
+  {
+   "name": "申报的换算算错了也要拦",
+   "text": "从 1% 涨到 15%，也就是三十倍",
+   "source": "The rate rises from 1% to 15%.",
+   "derived": [
+    {
+     "text": "三十倍",
+     "basis": [
+      1,
+      15
+     ],
+     "how": "15% ÷ 1%"
+    }
+   ],
+   "unsupported": [],
+   "warn": [
+    "三十倍"
+   ]
+  }
+ ]
+}

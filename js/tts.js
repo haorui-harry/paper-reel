@@ -16,8 +16,13 @@ const Narrator = {
   boundaryCapable: null,
   _seq: 0,
   cur: null,
+  gestured: false, // 用户点过页面了没有：Chrome、Safari 规定没点过之前不许出声
+  blocked: false, // 这一集是因为还没点过才无声的
+  onWake: null, // 第一次点击：交给播放器从当前位置接上解说
 
   init() {
+    const wake = () => { if (this.gestured) return; this.gestured = true; if (this.onWake) this.onWake(); };
+    ['pointerdown', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { capture: true, passive: true }));
     if (!this.supported) return;
     const load = () => {
       this.voices = window.speechSynthesis.getVoices() || [];
@@ -49,14 +54,22 @@ const Narrator = {
     this.muted = !!m;
     // 正在朗读的那一句也要跟着静音 / 恢复
     if (this.cur && this.cur.u) this.cur.u.volume = this.muted ? 0 : 1;
+    if (this.cur && this.cur.setMuted) this.cur.setMuted(this.muted); // 真人声解说走的是另一套：也要跟着静音
   },
 
   /**
    * 朗读一段文字。
    * cb: { onStart, onProgress(charIndex), onEnd(reason) }
+   * opts: { from: 从第几个字开始念（拖进度条时不重新合成）; system: 强制用系统声音 }
    * 返回控制器 { cancel(), pause(), resume(), isPaused() }
    */
-  speak(text, cb = {}) {
+  speak(text, cb = {}, { from = 0, system = false } = {}) {
+    if (!system && !this.muted && this.gestured && typeof Voice !== 'undefined' && Voice.use()) return Voice.speak(text, cb, { from }); // 开了真人声
+    if (from) { // 只念后面的字，进度回调里再把偏移加回去
+      const raw = cb.onProgress;
+      cb = Object.assign({}, cb, { onProgress: raw ? (ci, how) => raw(ci + from, how) : undefined });
+      text = text.slice(from);
+    }
     const seq = ++this._seq;
     const len = text.length;
     const estMs = Math.max(900, (len * 215) / this.rate);
@@ -126,7 +139,9 @@ const Narrator = {
     };
     Narrator.cur = ctl;
 
-    if (!this.supported || this.muted || !this.voices.length) { startTimer(); return ctl; }
+    // 从分享链接直接进来的访客还没点过页面，浏览器不许出声：先无声滚字幕，提示他点一下，点了再从当前位置接上
+    if (!this.gestured && !this.muted) this.blocked = true;
+    if (!this.gestured || !this.supported || this.muted || !this.voices.length) { startTimer(); return ctl; }
 
     const u = new SpeechSynthesisUtterance(text);
     ctl.u = u;

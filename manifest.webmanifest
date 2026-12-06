@@ -1,7 +1,7 @@
 {
   "name": "宇宙狗 · 论文串烧",
   "short_name": "宇宙狗",
-  "description": "刷论文，像刷短视频一样。",
+  "description": "刷论文，像刷短视频一样：一分钟讲明白一篇 AI 论文，再把它唱成一首歌。",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -9,5 +9,11 @@
   "background_color": "#05060F",
   "theme_color": "#05060F",
   "lang": "zh-CN",
-  "icons": [{ "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "categories": ["education", "entertainment"],
+  "shortcuts": [{ "name": "去创作舱做一集", "short_name": "创作", "url": "./#/studio", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

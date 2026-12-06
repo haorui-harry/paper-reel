@@ -2,11 +2,21 @@
  * 宇宙狗 · 分镜渲染器
  * ------------------------------------------------------------
  * 每个分镜 = 一个 DOM 片段 + CSS 动画，坐标稿高 844、按舞台等比缩放。
- * 渲染器返回 { el, start(), stop() }，start/stop 负责定时器与 canvas。
+ * 渲染器返回 { el, start(), stop(), finish?() }，start/stop 负责定时器与 canvas；
+ * finish 是「直接摆到画完的样子」（无头渲染定帧用：后台页面里定时器和 rAF 会被浏览器暂停）。
  * ============================================================ */
 const NS = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
 const dly = (s) => `animation-delay:${s}s`;
+
+/** 画面比舞台高：把 sel 的字号从默认值一步步缩小，直到放得下为止（最小 min） */
+function fitStage(el, sel, min = 28) {
+  const area = el.parentElement, target = el.querySelector(sel);
+  if (!area || !target || !area.clientHeight) return;
+  target.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(target).fontSize) || 54;
+  for (let i = 0; i < 14 && el.offsetHeight > area.clientHeight - 8 && fs > min; i++) { fs -= 2; target.style.fontSize = fs + 'px'; }
+}
 
 const Scenes = {
   /** 把任意文本统一成 [{text, sub}] */
@@ -20,9 +30,11 @@ const Scenes = {
       v.kicker && v.kicker !== '__album__' ? h('div', { class: 'kicker', style: dly(0.05) }, v.kicker) : null,
       h('div', { class: 'big' }, (v.lines || []).map((ln, i) => h('div', { class: 'ln', style: dly(0.18 + i * 0.26), html: rich(ln) }))),
       v.sub ? h('div', { class: 'sub', style: dly(1.0) }, v.sub) : null,
-      v.badges ? h('div', { class: 'badges', style: dly(1.4) }, v.badges.map((b) => h('span', {}, b))) : null,
+      v.badges ? h('div', { class: 'badges', style: dly(1.4) }, (Array.isArray(v.badges) ? v.badges : String(v.badges).split(/[,，、#\s]+/)).map((b) => h('span', {}, b))) : null,
     );
-    return { el };
+    // 大字是可以随便写的：字多、屏幕窄的时候折成很多行，会比舞台还高——放不下就把字号一点点缩小
+    let ro = null;
+    return { el, start() { const fit = () => fitStage(el, '.big'); fit(); if (window.ResizeObserver && el.parentElement) { ro = new ResizeObserver(fit); ro.observe(el.parentElement); } }, stop() { if (ro) ro.disconnect(); } };
   },
 
   compare(sc) {
@@ -50,34 +62,33 @@ const Scenes = {
     box.append(svg, wrap);
     const el = h('div', { class: 'sc sc-attn' }, box, v.note ? h('div', { class: 'note', style: dly(2.4) }, v.note) : null);
     let timers = [];
+    const setup = () => {
+      if (!box.isConnected) return;
+      const rb = box.getBoundingClientRect();
+      const scale = rb.width / box.offsetWidth || 1;
+      const pos = (i) => { const r = chips[i].getBoundingClientRect(); return { x: (r.left + r.width / 2 - rb.left) / scale, y: (r.top - rb.top) / scale }; };
+      svg.setAttribute('viewBox', `0 0 ${box.offsetWidth} ${box.offsetHeight}`);
+      const from = pos(v.from);
+      chips[v.from].classList.add('src');
+      (v.to || []).forEach((ti, k) => {
+        const p = pos(ti);
+        const cx = (from.x + p.x) / 2;
+        const cy = Math.min(from.y, p.y) - 70 - Math.abs(from.x - p.x) * 0.22;
+        const path = svgEl('path', { d: `M${from.x},${from.y} Q${cx},${cy} ${p.x},${p.y}`, class: 'arc' });
+        path.style.animationDelay = 0.6 + k * 1.0 + 's';
+        svg.appendChild(path);
+        const dot = svgEl('circle', { cx: p.x, cy: p.y - 2, r: 5, class: 'adot' });
+        dot.style.animationDelay = 1.35 + k * 1.0 + 's';
+        svg.appendChild(dot);
+        timers.push(setTimeout(() => chips[ti].classList.add('lit'), 1350 + k * 1000));
+      });
+      timers.push(setTimeout(() => chips[v.from].classList.add('src-on'), 500));
+    };
     return {
       el,
-      start() {
-        // 用定时器而非 rAF：后台标签页里 rAF 不触发
-        setTimeout(() => {
-          if (!box.isConnected) return;
-          const rb = box.getBoundingClientRect();
-          const scale = rb.width / box.offsetWidth || 1;
-          const pos = (i) => { const r = chips[i].getBoundingClientRect(); return { x: (r.left + r.width / 2 - rb.left) / scale, y: (r.top - rb.top) / scale }; };
-          svg.setAttribute('viewBox', `0 0 ${box.offsetWidth} ${box.offsetHeight}`);
-          const from = pos(v.from);
-          chips[v.from].classList.add('src');
-          (v.to || []).forEach((ti, k) => {
-            const p = pos(ti);
-            const cx = (from.x + p.x) / 2;
-            const cy = Math.min(from.y, p.y) - 70 - Math.abs(from.x - p.x) * 0.22;
-            const path = svgEl('path', { d: `M${from.x},${from.y} Q${cx},${cy} ${p.x},${p.y}`, class: 'arc' });
-            path.style.animationDelay = 0.6 + k * 1.0 + 's';
-            svg.appendChild(path);
-            const dot = svgEl('circle', { cx: p.x, cy: p.y - 2, r: 5, class: 'adot' });
-            dot.style.animationDelay = 1.35 + k * 1.0 + 's';
-            svg.appendChild(dot);
-            timers.push(setTimeout(() => chips[ti].classList.add('lit'), 1350 + k * 1000));
-          });
-          timers.push(setTimeout(() => chips[v.from].classList.add('src-on'), 500));
-        });
-      },
+      start() { timers.push(setTimeout(setup)); }, // 用定时器而非 rAF：后台标签页里 rAF 不触发
       stop() { timers.forEach(clearTimeout); timers = []; },
+      finish() { this.stop(); if (!svg.querySelector('.arc')) setup(); (v.to || []).forEach((ti) => chips[ti] && chips[ti].classList.add('lit')); if (chips[v.from]) chips[v.from].classList.add('src', 'src-on'); },
     };
   },
 
@@ -128,6 +139,7 @@ const Scenes = {
         }
       },
       stop() { timers.forEach(clearTimeout); timers = []; },
+      finish() { this.stop(); els.forEach((e) => { e.node.classList.add('on'); e.arc.classList.add('on'); e.tip.classList.add('on'); }); },
     };
   },
 
@@ -180,7 +192,16 @@ const Scenes = {
       if (st !== lastStep) { lastStep = st; $$('i', dots).forEach((d, i) => d.classList.toggle('on', i < st)); stepLab.textContent = `step ${st}/${steps} · ${st === 0 ? '全是噪点' : st >= steps ? '显影完成' : '去掉一点噪声'}`; }
       raf = requestAnimationFrame(draw);
     };
-    return { el, start() { t0 = 0; raf = requestAnimationFrame(draw); }, stop() { cancelAnimationFrame(raf); } };
+    return {
+      el,
+      start() { t0 = 0; raf = requestAnimationFrame(draw); },
+      stop() { cancelAnimationFrame(raf); },
+      finish() { // 显影完成的那一帧
+        this.stop();
+        ctx.clearRect(0, 0, size, size); ctx.drawImage(clean, 0, 0);
+        $$('i', dots).forEach((d) => d.classList.add('on')); stepLab.textContent = `step ${steps}/${steps} · 显影完成`;
+      },
+    };
   },
 
   bars(sc) {
@@ -190,7 +211,8 @@ const Scenes = {
       h('div', { class: 'bars' }, bars.map((b, i) => h('div', { class: 'bar', style: dly(0.35 + i * 0.5) },
         h('div', { class: 'bar-head' }, h('span', {}, b.label), b.note ? h('span', { class: 'bar-note' }, b.note) : null),
         h('div', { class: 'track' }, h('i', { style: `--w:${b.value}%; transition-delay:${0.5 + i * 0.5}s` }))))));
-    return { el, start() { setTimeout(() => el.classList.add('go'), 40); } };
+    let timer = 0;
+    return { el, start() { timer = setTimeout(() => el.classList.add('go'), 40); }, stop() { clearTimeout(timer); }, finish() { this.stop(); el.classList.add('go'); } };
   },
 
   curve(sc) {
@@ -241,6 +263,7 @@ const Scenes = {
         raf = requestAnimationFrame(tick);
       },
       stop() { cancelAnimationFrame(raf); },
+      finish() { this.stop(); num.textContent = Number(v.value).toFixed(dec); },
     };
   },
 
@@ -280,9 +303,9 @@ const Scenes = {
     return { el };
   },
 
-  outro(sc, ep) {
+  outro(sc, ep, nextEp) {
     const t = sc.v.teaser;
-    const next = t && Data.byId(t);
+    const next = nextEp || (t && Data.byId(t)); // 正在连刷时，下一集就是时间线里的下一集
     const alb = next ? Data.album(next.album) : Data.album(ep.album);
     const el = h('div', { class: 'sc sc-outro' },
       h('div', { class: 'label', style: dly(0.05) }, next ? (next.album !== ep.album ? '下一专辑' : '下一集') : '关注追更'),
@@ -290,15 +313,15 @@ const Scenes = {
         h('span', { class: 'orb', style: `--p1:${alb.planet[0]};--p2:${alb.planet[1]};--p3:${alb.planet[2]}` }),
         h('div', { class: 'tmeta' }, h('div', { class: 'ttitle' }, next ? next.title_zh : (ep.teaser ? ep.teaser.title : '明天见')), next ? h('div', { class: 'tsub' }, alb.title) : h('div', { class: 'tsub' }, alb.title)),
         h('div', { class: 'ring' }, svgEl('svg', { viewBox: '0 0 36 36' }, svgEl('circle', { cx: 18, cy: 18, r: 15.5, class: 'rbg' }), svgEl('circle', { cx: 18, cy: 18, r: 15.5, class: 'rfg' })))),
-      h('div', { class: 'tnote', style: dly(1.0) }, next ? '自动连播中 · 上滑跳过' : '点赞关注，养成每天刷论文的习惯'));
+      h('div', { class: 'tnote', style: dly(1.0) }, next ? (typeof Player !== 'undefined' && Player.settings && Player.settings.autoplay === false ? '点一下重播，上滑看下一篇' : '自动连播中 · 上滑跳过') : '点赞关注，养成每天刷论文的习惯'));
     return { el };
   },
 };
 
 /** 统一入口 */
-function buildScene(scene, ep) {
+function buildScene(scene, ep, next) {
   const fn = Scenes[scene.t] || Scenes.bullets;
-  const r = fn(scene, ep);
+  const r = fn(scene, ep, next);
   r.el.classList.add('scene');
   r.el.dataset.type = scene.t;
   return r;

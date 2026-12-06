@@ -8,9 +8,6 @@
   python3 serve.py              # http://127.0.0.1:8765 ，并自动打开浏览器
   python3 serve.py 9000         # 指定端口
   python3 serve.py 9000 --no-open
-
-来源说明：Handler 的写法（指定根目录 / no-store 头）改写自
-daily-paper-reader 的 src/local_debug_server.py（MIT License, Copyright (c) 2026 ziwenhahaha）。
 """
 import sys
 import webbrowser
@@ -27,6 +24,13 @@ TYPES = {
     ".webp": "image/webp",
     ".svg": "image/svg+xml",
 }
+
+
+class Server(ThreadingHTTPServer):
+    # 页面会并发拉取十来个文件；Python 默认的监听队列只有 5，偶发会丢连接导致脚本没加载上
+    request_queue_size = 128
+    daemon_threads = True
+    allow_reuse_address = True
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -53,7 +57,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     argv = [a for a in sys.argv[1:] if not a.startswith("--")]
     port = int(argv[0]) if argv else 8765
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    srv = Server(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"
     print(f"宇宙狗已启动：{url}   （Ctrl+C 退出）", flush=True)
     if "--no-open" not in sys.argv:
