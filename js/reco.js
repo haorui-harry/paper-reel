@@ -12,14 +12,20 @@ const daysSince = (ymd) => { const t = new Date(ymd + 'T00:00:00Z').getTime(); r
 
 const Reco = {
   focus: null, // 连刷时停留的星球；null = 为你推荐
-  data: { stats: {}, nope: {} },
+  data: { stats: {}, nope: {}, why: {}, album: {} },
   opened: false, // 点过「开始刷」之后，换一批就不再插开场三集
   openers: [], // 当前这条时间线里的开场集（给推荐理由用）
 
-  load() { this.data = Object.assign({ stats: {}, nope: {} }, store.get('reco', {}) || {}); },
+  load() {
+    const d = store.get('reco', { stats: {}, nope: {}, why: {}, album: {} }) || {}, o = (x) => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {}, t = o(d.stats), drop = [];
+    for (const k of Object.keys(t)) { const s = t[k]; if (!s || typeof s !== 'object' || !isFinite(s.max)) { drop.push(k); continue; } s.max = Math.min(1, Math.max(0, s.max)); s.done = s.done ? 1 : 0; s.skip = s.skip ? 1 : 0; s.at = isFinite(s.at) ? s.at : 0; } // 每一条观看记录：看到哪里得是个 0~1 的数
+    for (const k of drop) delete t[k];
+    const num = (m) => { const out = {}; for (const k of Object.keys(m)) if (isFinite(m[k]) && m[k] > 0) out[k] = m[k]; return out; }, str = (m) => { const out = {}; for (const k of Object.keys(m)) if (typeof m[k] === 'string' && m[k]) out[k] = m[k]; return out; };
+    this.data = { stats: t, nope: num(o(d.nope)), why: str(o(d.why)), album: num(o(d.album)) };
+  }, // 读的时候对着默认值核对：哪一块坏了就换回空的，每一条不对的丢掉（整份读不出来的，页面打开完会说一声）
   save() { store.set('reco', this.data); },
   stat(id) { return this.data.stats[id] || (this.data.stats[id] = { max: 0, done: 0, skip: 0, at: 0 }); },
-  reset() { this.data = { stats: {}, nope: {} }; this.save(); },
+  reset() { this.data = { stats: {}, nope: {}, why: {}, album: {} }; this.save(); },
   /** 第一次来：没看过、没点赞、没稍后看、没追更 */
   isNew() { return !Object.keys(this.data.stats).length && !Object.keys(App.likes || {}).length && !(App.saved || []).length && !Object.keys(App.follows || {}).length; },
 
@@ -32,8 +38,22 @@ const Reco = {
     this.save();
   },
   done(ep) { if (!ep) return; const s = this.stat(ep.id); s.done = (s.done || 0) + 1; s.max = 1; s.at = Date.now(); this.save(); },
-  nope(id) { this.data.nope[id] = Date.now(); this.save(); },
-  undo(id) { delete this.data.nope[id]; this.save(); },
+  /** 不感兴趣，并记下原因：one 这一篇 / album 这个方向先不追 / hard 太难 / easy 太浅 */
+  nopeWhy(ep, why) {
+    const id = typeof ep === 'string' ? ep : ep.id;
+    this.data.why[id] = why; this.data.nope[id] = Date.now();
+    ep = Data.byId(id);
+    if (why === 'album' && ep) this.data.album[ep.album] = Date.now();
+    this.save();
+  },
+  nope(id) { this.data.nope[id] = Date.now(); delete this.data.why[id]; this.save(); },
+  undo(id) {
+    const ep = Data.byId(id), was = (this.data.why || {})[id];
+    delete this.data.nope[id]; delete this.data.why[id];
+    if (was === 'album' && ep && !Object.keys(this.data.nope).some((x) => x !== id && this.data.why[x] === 'album' && (Data.byId(x) || {}).album === ep.album)) delete this.data.album[ep.album]; // 这颗星球没有别的集被说过「不追」了，才把它放出来
+    this.save();
+  },
+  WHY: { one: ['这一篇不想看', '以后不再推这一篇'], album: ['这个方向先不追', '这颗星球其它的集也先不推'], hard: ['太难了', '和它同一个话题的集先往后放'], easy: ['太浅了', '和它同一个话题的入门内容先往后放'] },
 
   /** 从记录里读出喜好：每颗星球、每个标签的权重 */
   profile() {
@@ -48,19 +68,27 @@ const Reco = {
       seen[ep.album] = (seen[ep.album] || 0) + 1;
       add(ep, (s.done ? 0.7 : 0) - (s.skip || 0) * 0.5 + (s.max >= 0.22 && !s.done ? 0.3 : 0));
     });
-    const nopeAlbum = {};
-    Object.keys(this.data.nope).forEach((id) => { const ep = Data.byId(id); if (ep) nopeAlbum[ep.album] = (nopeAlbum[ep.album] || 0) + 1; });
-    Object.keys(this.data.nope).forEach((id) => add(Data.byId(id), -4));
+    const nopeAlbum = {}, hard = {}, easy = {};
+    Object.keys(this.data.nope).forEach((id) => {
+      const ep = Data.byId(id); if (!ep) return;
+      nopeAlbum[ep.album] = (nopeAlbum[ep.album] || 0) + 1;
+      const why = (this.data.why || {})[id]; // 说过「太难」「太浅」的：和它同一个话题的集往后放
+      if (why === 'hard') (ep.tags || []).forEach((t) => { hard[t] = (hard[t] || 0) + 1; });
+      if (why === 'easy') (ep.tags || []).forEach((t) => { easy[t] = (easy[t] || 0) + 1; });
+    });
+    Object.keys(this.data.album || {}).forEach((a) => { nopeAlbum[a] = Math.max(nopeAlbum[a] || 0, 2); }); // 整颗星球说过「先不追」的，按连着两次不感兴趣算
+    Object.keys(this.data.nope).forEach((id) => { if (((this.data.why || {})[id] || 'one') === 'one') add(Data.byId(id), -4); }); // 说了「这一篇」的，连它所在的星球也降一点；说「太难」「太浅」的只管话题，不管星球
     Object.keys(nopeAlbum).forEach((a) => { if (nopeAlbum[a] >= 2) w[a] = (w[a] || 0) - 3; }); // 同一颗星球连着两次不感兴趣
-    return { w, tag, seen };
+    return { w, tag, seen, hard, easy };
   },
 
   score(ep, p) {
-    if (this.data.nope[ep.id]) return -Infinity;
+    if (this.data.nope[ep.id] || (this.data.album || {})[ep.album]) return -Infinity;
     const s = this.data.stats[ep.id] || {};
     let v = (Number(ep.score) || 8) - 8; // 编辑推荐指数
     v += Math.log10((ep.likes || 0) + 10) * 0.5; // 热度
     v += (p.w[ep.album] || 0) * 0.6 + (ep.tags || []).reduce((n, t) => n + (p.tag[t] || 0), 0);
+    v -= (ep.tags || []).reduce((n, t) => n + (p.hard[t] || 0), 0) * 1.6 + (ep.tags || []).reduce((n, t) => n + (p.easy[t] || 0), 0) * 0.7; // 同一个话题，说太难的后退得多，说太浅的后退得少
     if (s.done) { v -= 5; if (Date.now() - (s.at || 0) > 30 * 864e5) v += 3; } // 看过的先靠后；隔了一个月可以回来复习
     else if (!s.at) v += 1.2; else v += 0.4; // 没看过的优先；看了一半的拉回来接着看
     if (ep.album === 'mine') v -= 4; // 自己做的集从「我的星球」进

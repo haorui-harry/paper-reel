@@ -10,6 +10,8 @@
  *   5. 发给两家的请求长什么样：地址、请求头、请求体（真接口要 Key，用假的 fetch 接住）
  *   6. 备料的暂存：做到一半关了页面，回来接着做不重复花钱（本机存储、网络都用假的顶替）
  *   7. 报错说人话、模型输出断了打捞、盯任务不放弃、歌的任务号接着等、两边的作品不互相盖
+ *   8. Key 体检说清是哪一项不对、备选的开场、让模型写文案、挑声音、料改挂到新的时间戳下
+ * 出片之后（字幕文件、封面、发布包、质量关）和创作舱的界面，在 tools/test/export_test.mjs 里。
  * 真正录一遍要浏览器，那条是在页面里人工验的（见 tools/SCHEMA.md 第 7 节）。
  *
  *       node tools/test/compose_test.mjs
@@ -267,6 +269,170 @@ try {
     F.Works.save(w);
     one('7i2 这边删掉的，别的窗口留着的旧名单也不会把它带回来', ids() === ['a', w.id].sort().join(), ids());
   } finally { globalThis.fetch = realFetch; }
+}
+
+/* ---------- 8. Key 体检说清是哪一项不对、备选的开场、让模型写文案、挑声音、料改挂到新的时间戳下（网络、本机存储都用假的顶替） ---------- */
+{
+  const E = load('js/export.js', {}, '({ Export })');
+  const mem = new Map();
+  const D = load('js/creator.js', { store: { get: (k, d) => d, set() {} }, Data: { setWorks() {} }, S: (t, n, v) => ({ t, n, v: v || {} }), document: { currentScript: null, hidden: false }, location: { href: 'http://localhost/' }, Voice: undefined, extractJSON, clamp, Composer, Export: E.Export, sleep: () => Promise.resolve(), window: { AudioContext: class { async decodeAudioData(b) { return { duration: b.byteLength / 8000 }; } close() { return Promise.resolve(); } } } }, '({ Video, Prep, AI, Music, IDB, diagnoseFail, badUrl, packVideo })');
+  Object.assign(D.IDB, { set: async (k, v) => { mem.set(k, v); }, get: async (k) => mem.get(k), del: async (k) => { mem.delete(k); } });
+  const DEV = /\bJSON\b|\bAPI\b|\bhash\b|\bworker\b|\bLUFS\b|\bfetch\b/i, plain = (s) => String(s || '').replace(/[`*#]/g, '');
+  // 各家的报错长得不一样：状态码 + 返回的内容 → 归成哪一类、怎么说、怎么办
+  const cases = [
+    [401, { error: { message: 'Incorrect API key provided: sk-abc', type: 'invalid_request_error', code: 'invalid_api_key' } }, 'key', /Key 不对.*sk-abc/],
+    [200, { code: 'InvalidApiKey', message: 'Invalid API-key provided.' }, 'key', /Key 不对/], [401, 'Invalid token', 'key', /Key 不对/],
+    [402, { error: { message: 'Insufficient Balance' } }, 'balance', /余额/], [402, { message: '余额不足' }, 'balance', /余额/],
+    [429, { error: { message: 'You exceeded your current quota, please check your plan and billing details.', code: 'insufficient_quota' } }, 'balance', /余额/], // OpenAI 的额度用完：状态码像限流，原话说的是额度
+    [429, { code: 'Throttling.RateQuota', message: 'Requests rate limit exceeded' }, 'busy', /频繁/], [429, { message: '请求过于频繁' }, 'busy', /频繁/], [529, '', 'busy', /频繁/],
+    [404, { error: { message: 'The model `gpt-9` does not exist or you do not have access to it.', code: 'model_not_found' } }, 'model', /「gpt-9」/],
+    [400, { code: 'InvalidParameter', message: 'The model `gpt-9` does not exist or you do not have access to it.' }, 'model', /「gpt-9」/], [404, { message: '模型不存在或未开通' }, 'model', /模型/],
+    [404, '<!doctype html><html>404 page not found</html>', 'url', /接口地址/], [405, '', 'url', /接口地址/],
+    [403, { error: { message: 'Country, region, or territory not supported', code: 'unsupported_country_region_territory' } }, 'region', /地区/], [403, { message: 'Permission denied' }, 'permission', /权限/],
+    [400, { error: { message: "Unsupported parameter: 'temperature' is not supported with this model." } }, 'format', /参数/], [400, {}, 'format', /参数/], [413, '', 'format', /参数/],
+    [503, { error: { message: 'The engine is currently overloaded' } }, 'busy', /繁忙|频繁/], [500, '', 'server', /服务商那边出了问题/], [502, '<html>Bad Gateway</html>', 'server', /服务商那边出了问题/], [404, '<!doctype html><html>404</html>', 'url', /接口地址/],
+    [418, 'something odd happened', 'unknown', /something odd happened.*418|418.*something odd happened/],
+  ];
+  const wrong = cases.filter(([status, body, kind, re]) => { const g = D.diagnoseFail({ status, body, model: 'gpt-9' }); return !(g.kind === kind && re.test(g.text) && g.hint && !DEV.test(g.text.replace(/（[^）]*）/g, '') + g.hint)); }); // 括号里是服务商的原话（可能带着 API key 这样的字眼），只管我们自己说的那一句
+  one('8a 服务商的报错翻成一句人话，并归到类：Key 不对、余额不够、限流、模型不存在、地址不对、地区、权限、参数、服务商出问题（各家常见写法 24 种）', wrong.length === 0, wrong.map(([s, b, k]) => [s, JSON.stringify(b).slice(0, 50), k, D.diagnoseFail({ status: s, body: b, model: 'gpt-9' })]));
+  const net1 = D.diagnoseFail({ error: new TypeError('Failed to fetch'), base: 'https://api.x.com' }), net2 = D.diagnoseFail({ error: new TypeError('Failed to fetch'), base: 'api.x.com' }), net3 = D.diagnoseFail({ error: new TypeError('Failed to fetch') });
+  one('8a2 连回应都没拿到：地址不像话就说地址写得不对；像是地址就说连不上，并把断网、跨域的可能性都说上', net1.kind === 'url' && /连不上这个接口地址/.test(net1.text) && /跨域/.test(net1.hint) && net2.kind === 'url' && /接口地址写得不对.*http/.test(net2.text) && net3.kind === 'url' && /连不上/.test(net3.text) && /网络不通/.test(net1.text) && !DEV.test(net1.text + net1.hint + net2.text), [net1, net2, net3]);
+  one('8b 接口地址像不像话：空的、没带 http:// 、带空格或中文的都说清楚；没问题的不打扰', D.badUrl('') === '还没填接口地址' && /http/.test(D.badUrl('api.x.com')) && /空格或者中文/.test(D.badUrl('https://a.com /v1')) && /空格或者中文/.test(D.badUrl('https://a.com/接口')) && D.badUrl('https://a.com/v1') === '');
+  const calls = [];
+  let reply = async () => res(500, {});
+  const res = (status, body, raw) => ({ ok: status < 400, status, text: async () => (raw != null ? raw : JSON.stringify(body)), json: async () => body, headers: { get: () => null }, blob: async () => new Blob([new Uint8Array(300)], { type: 'audio/mpeg' }) });
+  const chatOf = (content) => res(200, { choices: [{ message: { content } }] });
+  globalThis.fetch = async (url, init = {}) => { calls.push({ url: String(url), init }); return reply(String(url), init); };
+  const LLM = { provider: 'deepseek', baseUrl: 'https://api.deepseek.com/v1/', model: 'deepseek-chat', apiKey: ' sk-123 ' }, VID = { provider: 'dashscope', baseUrl: 'https://dashscope.aliyuncs.com', model: 'wan2.7-t2v', apiKey: 'k' };
+  try {
+    // 文本模型的 Key 体检：最小的请求（一句话，不带任何采样设置）
+    D.AI.cfg = Object.assign({}, LLM); D.AI.ready = () => true;
+    reply = async () => chatOf('好');
+    const ok0 = await D.AI.check(), body = calls.length ? JSON.parse(calls[calls.length - 1].init.body) : {};
+    one('8c 文本模型体检：只发一句话、不带任何采样设置（服务商挑参数也挑不出毛病），地址就是 接口地址/chat/completions', calls.length === 1 && calls[0].url === 'https://api.deepseek.com/v1/chat/completions' && Object.keys(body).join() === 'model,messages' && body.model === 'deepseek-chat' && Object.keys(body.messages[0]).join() === 'role,content' && body.messages[0].role === 'user' && body.messages[0].content === '你好，请只回复一个字：好' && calls[0].init.headers.Authorization === 'Bearer sk-123' && Object.keys(calls[0].init.headers).join() === 'Content-Type,Authorization' && ok0.ok === true && ok0.kind === 'ok' && /deepseek-chat/.test(ok0.text) && /ms/.test(ok0.text) && ok0.hint === '', [calls[0] && calls[0].url, body, ok0]);
+    reply = async (url) => (/\/models$/.test(url) ? res(200, { data: [{ id: 'deepseek-chat' }, { id: 'deepseek-reasoner' }, { id: 'x' }] }) : res(404, { error: { message: 'The model `deepseek-chat` does not exist or you do not have access to it.', code: 'model_not_found' } })); // 服务商的原话里带着模型名，照它说的写
+    const m1 = await D.AI.check();
+    one('8c2 模型不存在：说清是哪个模型，还顺手列出这个 Key 能用的模型', m1.ok === false && m1.kind === 'model' && /「deepseek-chat」/.test(m1.text) && /does not exist/.test(m1.text) && /这个 Key 能用的模型里有：deepseek-chat、deepseek-reasoner、x/.test(m1.hint), m1);
+    reply = async () => res(401, { error: { message: 'Incorrect API key provided: sk-abc', code: 'invalid_api_key' } });
+    const k1 = await D.AI.check();
+    one('8c3 Key 不对：说的是 Key，怎么办是去控制台重新复制', k1.ok === false && k1.kind === 'key' && /Key 不对/.test(k1.text) && /控制台/.test(k1.hint) && k1.status === 401, k1);
+    reply = async () => { throw new TypeError('Failed to fetch'); };
+    const u1 = await D.AI.check();
+    one('8c4 连不上：归到接口地址，说清几种可能', u1.ok === false && u1.kind === 'url' && /连不上这个接口地址/.test(u1.text) && /跨域/.test(u1.hint), u1);
+    calls.length = 0;
+    D.AI.cfg = Object.assign({}, LLM, { apiKey: '' });
+    const f1 = await D.AI.check();
+    D.AI.cfg = Object.assign({}, LLM, { baseUrl: 'api.deepseek.com' });
+    const f2 = await D.AI.check();
+    D.AI.cfg = Object.assign({}, LLM, { model: '' });
+    const f3 = await D.AI.check();
+    one('8c5 表单没填全：直接说还缺什么，一个请求都不发', f1.ok === false && f1.text === '还没填 Key' && f2.text === '接口地址要以 http:// 或 https:// 开头' && f3.text === '还没填模型名' && calls.length === 0, [f1, f2, f3]);
+    // 备选的开场：模型写得好就用模型的；写得少拿这一集自己的四句话补；写不出来全用本地的
+    D.AI.cfg = Object.assign({}, LLM);
+    const ep = { title_zh: '注意力就是一切', evidence: '不用循环也能翻译', motivation: '循环网络太慢了，序列算不完', method: '只用注意力，不用循环', result: '准确率从 18.5% 涨到 38.6%', conclusion: '一句话记住它：注意力就是一切', tags: ['注意力'], scenes: [{ t: 'hook', n: '你敢信吗，训练这样一个模型的电费，比一栋楼一年用的还多。', v: { lines: ['电费', '比楼还高'] } }] };
+    const paper = { title: 'Attention Is All You Need', abstract: 'We train a model for 3.5 days on 8 GPUs. Accuracy rises from 18.5% to 38.6%.' };
+    reply = async () => chatOf('```json\n{"hooks":[{"n":"**你敢信吗**，这个模型训练一次的电费，比一栋写字楼一整年用的还多，而且还在往上涨。","lines":["电费**比楼还高**","还在涨","这句大字也太长了吧肯定超过十四个字了"]},{"n":"如果不用循环网络，翻译一句话就不用一个词一个词地等，全都能同时算出来。","lines":["不用等","同时算"]},{"n":"先说结论：这套办法把准确率从 18.5% 提到了 38.6%，钱还花得更少。","lines":["先说结论","38.6%"]}]}');
+    const h1 = await D.AI.hooks(paper, ep);
+    one('8d 备选的开场（模型写的）：三个，去掉强调的星号，解说不超过 90 个字，大字最多 3 句、每句不超过 14 个字', h1.by === 'model' && h1.list.length === 3 && h1.list[0].n.startsWith('你敢信吗，') && !h1.list.some((h) => /[*#`]/.test(h.n + h.lines.join())) && h1.list.every((h) => h.n.length >= 12 && h.n.length <= 90 && h.lines.length >= 1 && h.lines.length <= 3 && h.lines.every((l) => E.Export.wide(l) <= 14)), h1);
+    reply = async () => chatOf('{"hooks":[{"n":"只用注意力的办法，八块卡训了 3.5 天就够了，你敢信吗。","lines":["八块卡"]}]}');
+    const h2 = await D.AI.hooks(paper, ep);
+    one('8d2 模型只写出一句：拿这一集自己的四句话补到三个（问题、结果、结论各一个），不带进新的数字；和现在这版重复的不要', h2.by === 'mix' && h2.list.length === 3 && h2.list[1].n === '注意力就是一切要解决的问题：' + ep.motivation && h2.list[2].n === '先说结论：' + ep.result && !h2.list.some((h) => h.n === plain(ep.scenes[0].n)) && !/18\.5|38\.6/.test(h2.list[1].n + h2.list[0].lines.join()), h2);
+    reply = async () => chatOf('模型今天不想写 JSON');
+    const h3 = await D.AI.hooks(paper, ep);
+    one('8d3 模型写不出来：三个全拿这一集自己的四句话拼，照常有得挑', h3.by === 'local' && h3.list.length === 3 && h3.list[2].n === '记住这一句：' + ep.conclusion, h3);
+    // 让模型写文案
+    reply = async () => chatOf('{"titles":["甲","乙","丙"],"desc":"简介","tags":["#自写","论文"]}');
+    const c1 = await D.AI.copy(paper, ep);
+    one('8e 让模型写发布文案：三个标题、简介、标签（去掉 #）', c1.by === 'model' && c1.titles.join() === '甲,乙,丙' && c1.desc === '简介' && c1.tags[0] === '自写', c1);
+    reply = async () => chatOf('{"title_zh":"x","scenes":[]}');
+    let ce = null;
+    try { await D.AI.copy(paper, ep); } catch (e) { ce = e; }
+    one('8e2 模型答非所问：老实说没写出能用的文案（调用方退回本地写的那份）', !!ce && /文案/.test(ce.message), ce && ce.message);
+    reply = async () => chatOf('{"titles":["只有一个"],"desc":"自己写的简介"}');
+    const c2 = await D.AI.copy(paper, ep);
+    one('8e3 标题不够三个：拿本地写的补齐，简介用模型写的', c2.titles.length === 3 && c2.titles[0] === '只有一个' && c2.desc === '自己写的简介' && new Set(c2.titles).size === 3, c2);
+    // 挑声音：按配音从哪儿来给候选；选了哪个，配音请求里就带哪个
+    D.AI.cfg = Object.assign({}, LLM, { provider: 'dashscope', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' });
+    const v1 = D.Video.voices().map((v) => v.id).join();
+    D.AI.cfg = Object.assign({}, LLM, { provider: 'siliconflow', baseUrl: 'https://api.siliconflow.cn/v1', model: 'd' });
+    const v2 = D.Video.voices().map((v) => v.id).join();
+    D.AI.cfg = Object.assign({}, LLM, { baseUrl: 'https://api.openai.com/v1' });
+    const v3 = D.Video.voices().map((v) => v.id).join();
+    D.AI.cfg = Object.assign({}, LLM);
+    const v0 = D.Video.voices();
+    one('8f 能挑的声音：百炼四个、硅基流动五个（名字前面带模型）、OpenAI 官方五个；配不了音的服务商不给挑', v1 === 'Cherry,Serena,Ethan,Chelsie' && v2.split(',').length === 5 && v2.split(',').every((id) => /^FunAudioLLM\/CosyVoice2-0\.5B:(anna|bella|claire|alex|benjamin)$/.test(id)) && v3 === 'nova,shimmer,alloy,echo,onyx' && v0.length === 0, [v1, v2, v3]);
+    D.AI.cfg = Object.assign({}, LLM, { provider: 'siliconflow', baseUrl: 'https://api.siliconflow.cn/v1', model: 'd' });
+    reply = async () => res(200, {});
+    await D.Video.narration('你好', undefined, 'FunAudioLLM/CosyVoice2-0.5B:bella');
+    const b1 = JSON.parse(calls[calls.length - 1].init.body);
+    await D.Video.narration('你好');
+    const b2 = JSON.parse(calls[calls.length - 1].init.body);
+    one('8f2 挑了哪个声音，配音请求里就带哪个；没挑就用默认的那个', b1.voice === 'FunAudioLLM/CosyVoice2-0.5B:bella' && b2.voice === 'FunAudioLLM/CosyVoice2-0.5B:anna' && b1.input === '你好' && b1.stream === false, [b1, b2]);
+    D.AI.cfg = Object.assign({}, LLM, { provider: 'dashscope', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus' });
+    reply = async () => res(200, {}, 'data: {"output":{"audio":{"data":"aGVsbG8="}}}\n\n');
+    const nb = await D.Video.narration('你好', undefined, 'Ethan');
+    const b3 = JSON.parse(calls[calls.length - 1].init.body);
+    one('8f3 百炼的声音：同一个 Key 就能配音，请求里带声音名；回的是一串声音数据', nb.size === 5 && b3.input.voice === 'Ethan' && b3.input.text === '你好', [nb.size, b3]);
+    // 视频模型的 Key 体检：都不花钱
+    D.Video.cfg = Object.assign({}, VID, { baseUrl: 'https://dashscope.aliyuncs.com/' });
+    reply = async (url) => (/\/api\/v1\/tasks\//.test(url) ? res(404, { code: 'InvalidParameter', message: 'Task not found', request_id: 'r1' }) : res(500, {})); // 百炼对不存在的任务号：老实回「找不到这个任务」
+    const w1 = await D.Video.check();
+    D.Video.cfg = Object.assign({}, VID, { model: 'foo', baseUrl: 'https://dashscope.aliyuncs.com' });
+    const w2 = await D.Video.check();
+    one('8g 百炼的 Key：拿一个不存在的任务号去问（不花钱），它回「找不到这个任务」说明地址和 Key 都通了；模型名不像万相的就提醒一句', w1.ok === true && /连接成功/.test(w1.text) && /wan2\.7-t2v/.test(w1.text) && !/提醒/.test(w1.text) && w2.ok === true && /提醒.*wan/.test(w2.text) && /「foo」/.test(w2.text) && !DEV.test(w1.text + w2.text), [w1, w2]);
+    reply = async () => res(401, { error: { message: 'Invalid API key' } });
+    const w3 = await D.Video.check();
+    reply = async () => res(404, {}, '<!doctype html><html>404</html>'); // 这个地址下压根没有这个接口：回的是一张网页
+    const w4 = await D.Video.check();
+    one('8g2 Key 不对 → Key；没有 /api/v1/tasks 这个接口 → 接口地址填得不对，并把百炼的地址给人', w3.ok === false && w3.kind === 'key' && w4.ok === false && w4.kind === 'url' && /dashscope\.aliyuncs\.com/.test(w4.hint) && /接口地址/.test(w4.text), [w3, w4]);
+    D.Video.cfg = Object.assign({}, VID, { provider: 'siliconflow', baseUrl: 'https://api.siliconflow.cn', model: 'MiniMaxAI/MiniMax-H3' });
+    reply = async () => res(200, { data: { balance: 0 } });
+    const w5 = await D.Video.check();
+    reply = async () => res(200, { data: { balance: 0.5 } });
+    const w6 = await D.Video.check();
+    reply = async () => res(401, { message: 'Invalid token' });
+    const w7 = await D.Video.check();
+    one('8g3 硅基流动的 Key：查一下账户（不花钱）。余额是 0 → 余额不够；不到 1 元 → 提醒可能不够出一集；Key 不对 → Key', w5.ok === false && w5.kind === 'balance' && w6.ok === true && /余额 0\.50/.test(w6.text) && /提醒/.test(w6.text) && w7.ok === false && w7.kind === 'key', [w5, w6, w7]);
+    D.Video.cfg = Object.assign({}, VID, { provider: 'agent', baseUrl: 'https://vid.example', model: 'm9' });
+    reply = async () => res(200, { data: [{ id: 'm1' }, { id: 'm2' }] });
+    const w8 = await D.Video.check();
+    D.Video.cfg = Object.assign({}, VID, { provider: 'agent', baseUrl: 'https://vid.example', model: 'm1' });
+    const w9 = await D.Video.check();
+    reply = async () => res(404, {});
+    const w10 = await D.Video.check();
+    one('8g4 站点视频服务 / 自定义接口：列得出模型就核一下模型名（列出来的里面没有 → 提醒）；没有 /v1/models 也算通；没有 Key 也通不了', w8.ok === true && /提醒/.test(w8.text) && /「m9」/.test(w8.text) && w9.ok === true && !/提醒/.test(w9.text) && /m1、m2/.test(w9.text) && w10.ok === true && /\/v1\/models/.test(w10.text), [w8, w9, w10]);
+    reply = async () => res(401, { message: 'Invalid token' });
+    const w11 = await D.Video.check();
+    D.Video.cfg = Object.assign({}, VID, { apiKey: '' });
+    const w12 = await D.Video.check();
+    D.Video.cfg = Object.assign({}, VID, { provider: 'agent', baseUrl: '' }); // 自定义接口却不填地址
+    const w13 = await D.Video.check();
+    one('8g5 Key 不对 → Key；表单没填全直接说，不发请求', w11.ok === false && w11.kind === 'key' && w12.text === '还没填 Key' && w13.text === '还没填接口地址', [w11, w12, w13]);
+    // 歌曲模型的 Key 体检
+    D.Music.cfg = { provider: 'mureka', baseUrl: 'https://api.mureka.cn', model: '', apiKey: 'k' };
+    reply = async () => res(200, { balance: 0 });
+    const s1 = await D.Music.check();
+    reply = async () => res(200, { balance: 12.5 });
+    const s2 = await D.Music.check();
+    reply = async () => res(401, { error: { message: 'Invalid API key' } });
+    const s3 = await D.Music.check();
+    D.Music.cfg = { provider: 'custom', baseUrl: 'https://song.example', model: '', apiKey: 'k' };
+    calls.length = 0;
+    const s4 = await D.Music.check();
+    one('8h 歌曲模型的 Key：Mureka 查账户（不花钱），余额 0 → 余额不够；自定义接口没有可查的，老实说到第一次生成时才用得上', s1.ok === false && s1.kind === 'balance' && s2.ok === true && /12\.5/.test(s2.text) && s3.ok === false && s3.kind === 'key' && s4.ok === true && /第一次生成/.test(s4.text) && calls.length === 0, [s1, s2, s3, s4]);
+  } finally { globalThis.fetch = realFetch; }
+  // 料改挂到新的时间戳下：换了开场白、画面风格之后，还有些料能接着用
+  mem.set('prep:rs', { stamp: 'S1', at: 1, jobs: [{ prompt: 'p0', want: 3, id: 'T0', state: 'done', url: 'u0' }, { prompt: 'p1', want: 4, id: 'T1', state: 'done', url: 'u1' }] });
+  const r1 = await D.Prep.restamp('rs', 'S2', (m) => { m.jobs[0] = { prompt: '', want: 0, id: '', state: 'wait', url: '' }; });
+  const rec = mem.get('prep:rs');
+  mem.set('prep:bad', { stamp: 'S1', at: 1 });
+  const r2 = await D.Prep.restamp('nope', 'S2'), r3 = await D.Prep.restamp('bad', 'S2');
+  one('8i 料改挂到新的时间戳下：任务单跟着改（开场那一镜重写，别的照用）；料已经不在了、任务单坏了：说改不了', r1 === true && rec.stamp === 'S2' && rec.jobs[0].id === '' && rec.jobs[1].id === 'T1' && r2 === false && r3 === false, [r1, rec, r2, r3]);
+  const kept = await D.Prep.load('rs', 'S2'), gone = await D.Prep.load('rs', 'S9');
+  one('8i2 改挂之后按新的时间戳读得到；按别的时间戳读，旧的清掉、重新开始', !!kept && kept.jobs.length === 2 && !!gone && gone.jobs.length === 0 && !mem.has('prep:rs'), [kept && kept.jobs.length, gone && gone.jobs.length]);
+  const pv = D.packVideo({ local: true, key: 'video:w', url: 'blob:http://x/1', seconds: 61.2, mime: 'video/mp4', model: 'm', provider: 'dashscope', poster: 'data:image/jpeg;base64,xx', at: 5, timeline: { v: 1, total: 61.2, shots: [{ t: 'hook', n: '第一镜', dur: 2.5, say: 1.1, voice: 1 }, { t: 'outro', n: '', dur: 2.5, say: 0, voice: 0 }] }, ratio: '1:1', rec: '["1:1","soft",true,true]' });
+  const pv0 = D.packVideo({ local: true, key: 'k', url: 'blob:x', mime: 'video/webm' });
+  one('8j 成片存盘的样子：不留临时地址；带上每一镜的起止（只留要用的字段）、画面比例、录制的设置；老成片没有这些也不编', !('url' in pv) && pv.timeline.shots.length === 2 && Object.keys(pv.timeline.shots[0]).join() === 't,n,dur,say,voice' && pv.ratio === '1:1' && pv.rec === '["1:1","soft",true,true]' && JSON.stringify(pv0.timeline) === 'null' && pv0.ratio === '9:16' && pv0.rec === '' && D.packVideo(null) === null && D.packVideo(undefined) === null, [pv, pv0]);
 }
 
 console.log(`\n合成自测${bad ? `有 ${bad} 项没通过` : '全部通过'}。`);

@@ -26,8 +26,8 @@ const Narrator = {
     if (!this.supported) return;
     const load = () => {
       this.voices = window.speechSynthesis.getVoices() || [];
-      const saved = store.get('voiceURI', null);
-      this.voice = (saved && this.voices.find((v) => v.voiceURI === saved)) || this.pickDefault();
+      const saved = store.get('voiceURI', null), uri = typeof saved === 'string' ? saved : '';
+      this.voice = (uri && this.voices.find((v) => v.voiceURI === uri)) || this.pickDefault();
     };
     load();
     window.speechSynthesis.addEventListener('voiceschanged', load);

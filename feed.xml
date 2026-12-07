@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>宇宙狗 COSMODOG · 论文串烧</title>
+    <link>https://haorui-harry.github.io/paper-reel/</link>
+    <description>把 AI 论文做成一分钟的竖屏讲解，外加一首歌。一个方向一颗星球，一篇论文一集，上滑连刷。</description>
+    <language>zh-cn</language>
+    <lastBuildDate>Mon, 07 Dec 2026 01:15:34 +0000</lastBuildDate>
+    <atom:link href="https://haorui-harry.github.io/paper-reel/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>不到 50 GPU 小时，造一个世界 · Training Expressive Video Diffusion World Models from Scratch in Under 50 GPU Hours</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/p20261204-1.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/p20261204-1.html</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;不到 50 GPU 小时，从零训出一个 Minecraft 世界模型。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.06312&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>自我改进的智能体，更会改进了吗 · Waiting for Gödel: Do Self-Improving Agents Improve at Improving?</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/p20261204-2.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/p20261204-2.html</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;单独测「会不会改进」：智能体改完自己，并没有稳定地更会改。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.06167&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>四张显卡，训出一个会作弊的 AI · TMin: Efficiently Post-Training Terminal Agents Enables Studying Reward Hacking with Academic Compute</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/p20261204-3.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/p20261204-3.html</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;四张显卡就能训出会作弊的智能体，加个裁判又能压回去。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04874&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>给 AI 加水印，测谎仪失灵了 · Take It with a Grain of Salt: When Watermarking Undermines Uncertainty Quantification for LLMs</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/p20261204-4.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/p20261204-4.html</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;水印让「胡编检测」失灵，回答前加一串随机字符就能救回。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.06243&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>视频模型多想，不如多看几帧 · Does Inference-Time Reasoning Really Improve Video Understanding?</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/p20261204-5.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/p20261204-5.html</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;视频模型「多想」涨的分集中在捷径题上，多看几帧比多想管用。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04859&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>机器人想得少，反而做得好 · Think Less, Act Better: Adaptive Reasoning for Vision-Language-Action Models</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/p20261204-6.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/p20261204-6.html</guid>
+      <pubDate>Fri, 04 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;教机器人该想才想：真机上少想约四成，成功率持平。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.05733&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>让 AI 先看屏幕再动手 · Grounded Policy Learning for Computer Use Agents</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/gpl.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/gpl.html</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;AI 操作电脑总是不看屏幕瞎点，作者教它先看再动。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04357&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>Agent 的安全，看最弱的入口 · Multi Surface Attack: An Agent Is Only as Safe as Its Weakest Surface</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/msa.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/msa.html</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;同一句恶意提示，换个入口塞进去，攻击成功率最多翻一倍。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04309&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>把课程写进数据里 · Generative Curriculum Learning</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/gcl.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/gcl.html</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;给大模型「排课」时灵时不灵？作者干脆把课程写进数据里。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04319&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>让 AI 忘掉一条记忆 · Unwrite: Deleting Records from Linear Attention Memory without Replay</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/unwrite.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/unwrite.html</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;AI 的记忆删不掉一条记录？Unwrite 让删除只要一次加法。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04321&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>进化算法，自己长出空间推理 · SpatialDarwin: Harness Evolution for Spatial Reasoning</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/spatialdarwin.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/spatialdarwin.html</guid>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;不教方法，让进化算法自己长出看图判断空间关系的本事。&lt;/p&gt;
+&lt;p&gt;星球：今日新鲜论文&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2612.04338&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>今日新鲜论文</category>
+    </item>
+    <item>
+      <title>不教，让它自己学会思考 · DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/deepseek-r1.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/deepseek-r1.html</guid>
+      <pubDate>Wed, 01 Jan 2025 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;不给人工示范，纯强化学习也能练出推理，15.6% 到 77.9%。&lt;/p&gt;
+&lt;p&gt;星球：大模型是怎么炼成的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2501.12948&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>大模型是怎么炼成的</category>
+    </item>
+    <item>
+      <title>72B 打平 5 倍大的对手 · Qwen2.5 Technical Report</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/qwen25.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/qwen25.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;18 万亿 token 预训练，72B 对标 5 倍大的 Llama 3。&lt;/p&gt;
+&lt;p&gt;星球：大模型是怎么炼成的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2412.15115&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>大模型是怎么炼成的</category>
+    </item>
+    <item>
+      <title>把扩散的弯路拉直 · Scaling Rectified Flow Transformers for High-Resolution Image Synthesis</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/sd3.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/sd3.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;整流流拉直去噪路径，MM-DiT 让文字和图像双向交流。&lt;/p&gt;
+&lt;p&gt;星球：AI 是怎么学会画画的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2403.03206&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>AI 是怎么学会画画的</category>
+    </item>
+    <item>
+      <title>一口气读 1000 万 token · Gemini 1.5: Unlocking multimodal understanding across millions of tokens of context</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/gemini-15.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/gemini-15.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;一次读 1000 万 token，文字音频视频都能大海捞针。&lt;/p&gt;
+&lt;p&gt;星球：AI 的眼睛和耳朵&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2403.05530&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>AI 的眼睛和耳朵</category>
+    </item>
+    <item>
+      <title>八个专家，各管一摊？ · Mixtral of Experts</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/mixtral.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/mixtral.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;47B 参数每个词只用 13B，数学和代码大幅超过 Llama 2 70B。&lt;/p&gt;
+&lt;p&gt;星球：更小、更快、更省&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2401.04088&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>更小、更快、更省</category>
+    </item>
+    <item>
+      <title>先画地图，再答全貌 · From Local to Global: A Graph RAG Approach to Query-Focused Summarization</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/graphrag.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/graphrag.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;先建知识图谱再回答，专治「整体讲了什么」。&lt;/p&gt;
+&lt;p&gt;星球：大模型是怎么查资料的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2404.16130&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>大模型是怎么查资料的</category>
+    </item>
+    <item>
+      <title>一口气读两百万 token · LongRoPE: Extending LLM Context Window Beyond 2 Million Tokens</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/longrope.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/longrope.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;不动模型主体，把上下文窗口拉到 2048K token。&lt;/p&gt;
+&lt;p&gt;星球：大模型是怎么查资料的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2402.13753&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>大模型是怎么查资料的</category>
+    </item>
+    <item>
+      <title>给 AI 配一套趁手的工具 · SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/swe-agent.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/swe-agent.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;模型不改，只换一套界面，SWE-bench 解到 12.47%。&lt;/p&gt;
+&lt;p&gt;星球：AI 智能体是怎么干活的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2405.15793&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>AI 智能体是怎么干活的</category>
+    </item>
+    <item>
+      <title>让 AI 来公司上班试试 · TheAgentCompany: Benchmarking LLM Agents on Consequential Real World Tasks</title>
+      <link>https://haorui-harry.github.io/paper-reel/ep/the-agent-company.html</link>
+      <guid isPermaLink="true">https://haorui-harry.github.io/paper-reel/ep/the-agent-company.html</guid>
+      <pubDate>Mon, 01 Jan 2024 12:00:00 +0000</pubDate>
+      <description>&lt;p&gt;175 道工作任务考 AI，最强的也只独立做完 30.3%。&lt;/p&gt;
+&lt;p&gt;星球：AI 智能体是怎么干活的&lt;/p&gt;
+&lt;p&gt;&lt;a href=&quot;https://arxiv.org/abs/2412.14161&quot;&gt;读原文&lt;/a&gt;&lt;/p&gt;</description>
+      <category>AI 智能体是怎么干活的</category>
+    </item>
+  </channel>
+</rss>

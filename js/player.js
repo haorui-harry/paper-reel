@@ -9,9 +9,11 @@
  *   · 翻到下一集：手机上往上划；触控板 / 鼠标滚轮在刷刷页任何地方滚；鼠标按着往上拖；手机右边的圆按钮
  *   · 歌曲版 = 「星球黑胶」播放器：旋转唱片 + 星环进度 + 歌词点唱 + 上下曲
  * ============================================================ */
+/** 标题后面的小箭头要跟着最后几个字：切分点不落在空格上（数字中间也不能断），箭头就不会孤零零掉到下一行 */
+const titleHtml = (t) => { let i = Math.max(0, t.length - 2); while (i > 0 && (t[i] === ' ' || t[i - 1] === ' ')) i--; return esc(t.slice(0, i)) + `<span class="nb">${esc(t.slice(i))}${icon('right', 14)}</span>`; };
 const Player = {
   eps: [], idx: 0, started: false, playing: false, atEnd: false,
-  settings: Object.assign({ rate: 1, captions: true, bgm: true, autoplay: true, voiceURI: null, mute: false }, store.get('settings', {})),
+  settings: (() => { const d = { rate: 1, captions: true, bgm: true, autoplay: true, quiz: true, dblLike: true, voiceURI: null, mute: false }, s = store.get('settings', d); s.rate = clamp(Number(s.rate) || 1, 0.5, 2); s.voiceURI = typeof s.voiceURI === 'string' ? s.voiceURI : null; return s; })(), // 读的时候核对每一项；语速限定在 0.5～2 倍
   stage: null, slidesEl: null, els: new Map(), rt: new Map(),
   _bus: {}, wheel: { at: 0, sum: 0, done: false, flip: 0, prev: 0, rise: 0 }, lock: 0, tapAt: 0, tapTimer: 0, beginT: 0, drag: null, pendF: -1,
   songPending: false, songRepeat: false,
@@ -52,6 +54,13 @@ const Player = {
     this.stage.addEventListener('pointercancel', () => this.cancelDrag());
     // 指针点击统一在 onUp 里处理；这里只接键盘（Enter / 空格）触发的点击
     this.stage.addEventListener('click', (e) => { if (e.detail === 0) { const a = e.target.closest('[data-act]'); if (a && a.dataset.act !== 'song-seek') this.act(a, e); } });
+    // 焦点停在不是 <button> 的可点东西上（标题、「上滑看下一篇」）：回车、空格就是「点它一下」——原生按钮自己会响，这些不会，得替它们响
+    this.stage.addEventListener('keydown', (e) => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat) return;
+      const a = e.target.closest('[data-act]');
+      if (!a || a.dataset.act === 'seek' || a.dataset.act === 'song-seek' || e.target.closest('button, a[href], input, select, textarea, label')) return;
+      e.preventDefault(); this.act(a, e);
+    });
     // 歌曲进度条：键盘左右跳到上一句 / 下一句
     this.stage.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -153,7 +162,7 @@ const Player = {
         <div class="stagearea"></div>
         <div class="scrim"></div>
         <div class="hud">
-          <button class="chip" data-act="planet" title="去这颗星球"><i></i>${esc(alb.title)}<em>${epNo(ep, i)}</em></button>
+          <button class="chip" data-act="planet" title="去这颗星球"><span class="chip-in"><i></i>${esc(alb.title)}<em>${epNo(ep, i)}</em></span></button>
           <span class="venue">${esc(ep.venue || '')}</span>
         </div>
         <div class="rail">
@@ -166,13 +175,22 @@ const Player = {
         </div>
         <div class="meta">
           <div class="who">@${esc(whoName(ep))} · ${fmtDur(Data.estSeconds(ep))}${ep.score == null ? '' : `<span class="lv">推荐 ${Number(ep.score).toFixed(1)}</span>`}</div>
-          <div class="ttl">${esc(ep.title_zh)}</div>
+          <div class="ttl" data-act="detail" role="button" tabindex="0" aria-label="论文详情：${esc(ep.title_zh)}">${titleHtml(ep.title_zh)}</div>
           <div class="ttl-en">${esc(ep.title_en)}</div>
           <div class="tags">${(ep.tags || []).slice(0, 3).map((t) => `<button data-act="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}${ep.lyrics ? `<button class="song-chip" data-act="song">${icon('song', 14)}歌曲版</button>` : ''}</div>
         </div>
         <div class="captions"><div class="cap prev"></div><div class="cap cur"></div></div>
         <div class="swipe-hint" data-act="next" role="button" tabindex="0">${icon('up', 16)}<span>上滑看下一篇</span></div>
         <div class="pause-badge"><div class="pb-ic">${icon('play', 40)}</div><div class="pb-tx">点击继续</div></div>
+        <div class="quiz" hidden> <!-- 片尾考一题：一集读完、翻走之前（内容在 app.js 的 showQuiz 里填）。外面一层把画面压暗，里面才是题卡 -->
+          <div class="qz-box">
+            <div class="qz-k">考考你</div>
+            <div class="qz-q"></div>
+            <div class="qz-opts"></div>
+            <div class="qz-fb" hidden></div>
+            <div class="qz-acts"><button class="qz-skip" data-act="quiz-skip">跳过</button><button class="qz-next" data-act="quiz-next" hidden></button></div>
+          </div>
+        </div>
         <div class="sg-host"></div>
         <div class="prog" data-act="seek" role="slider" tabindex="0" aria-label="播放进度（左右键各挪 5%）" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="prog-track"><div class="prog-fill"></div><div class="prog-head"></div></div>
@@ -286,6 +304,7 @@ const Player = {
       this.hideEnd();
       if (i === this.idx) { this.place(this.els.get(i), 'active'); this.afterGo(i); return; }
     } else if (i === this.idx) return;
+    if (App.quiz) App.hideQuiz(App.quiz.i); // 翻走了：上一页的题目收起来，计时器也停掉
     const old = this.idx;
     const keepSong = this.songPending || !!(this.rt.get(old) && this.rt.get(old).song);
     this.songPending = keepSong;
@@ -322,6 +341,26 @@ const Player = {
   },
   replay() { this.goTo(0, true); if (!this.started) this.start(); },
 
+  /** 片尾那道题答完了 / 跳过了：收起题目；往下走，或者（关了自动连播）停在「播完了 · 点击重播」 */
+  quizDone(go) {
+    const i = this.idx, el = this.els.get(i);
+    App.hideQuiz(i);
+    if (go || this.settings.autoplay) { this.next(); return; }
+    this.playing = false;
+    this.setPauseBadge(el, true);
+    el.classList.add('paused');
+    this.emit('state', { playing: false });
+  },
+  /** 从第 k 镜重新放（片尾那道题的「再听听讲到它的那一镜」） */
+  replayScene(i, k) {
+    const rt = this.rt.get(i), el = this.els.get(i), ep = this.eps[i];
+    if (!rt || !el || !ep || i !== this.idx) return;
+    this.playing = true;
+    el.classList.remove('paused', 'ended');
+    this.setPauseBadge(el, false);
+    this.runScene(i, clamp(k, 0, ep.scenes.length - 1), 0);
+    this.emit('state', { playing: true });
+  },
   /** 刷完：最后一页翻走，露出「这一批刷完啦」 */
   enterEnd() {
     this.atEnd = true;
@@ -425,6 +464,7 @@ const Player = {
     if (rt.scene + 1 < ep.scenes.length) { this.runScene(i, rt.scene + 1); return; }
     rt.done = true;
     App.markWatched(ep);
+    if (Learn.on() && App.showQuiz(i)) { this.playing = false; this.emit('state', { playing: false }); return; } // 片尾考一题：答了或者跳了再往下走
     if (this.settings.autoplay) this.next();
     else {
       this.playing = false;
@@ -540,6 +580,7 @@ const Player = {
     if (act) { this.act(act, e); return; }
     // 舞台在按下时捕获了指针，click 不会再落到按钮上：刷完卡片上的按钮由这里替它点一下
     if (endBtn) { endBtn.click(); return; }
+    if (this.settings.dblLike === false) { this.toggle(); return; } // 关了「双击点赞」：点一下立刻暂停或继续，不用先等一下看有没有第二下
     const now = performance.now();
     if (now - this.tapAt < 300) { clearTimeout(this.tapTimer); this.tapAt = 0; this.like(true, e.clientX, e.clientY); return; }
     this.tapAt = now;
@@ -567,7 +608,12 @@ const Player = {
       case 'share': this.share(); break;
       case 'fs': StageFS.toggle(); break;
       case 'paper': window.open(paperUrl(ep), '_blank', 'noopener'); break;
-      case 'tag': App.openSheet(ep, el.dataset.tag); break;
+      case 'tag': App.openTag(el.dataset.tag, ep); break; // 标签：贴着这个标签的其它论文
+      case 'detail': App.openSheet(ep); break; // 点标题：论文详情（读原文、四格看懂、不感兴趣、分享）
+      case 'quiz-opt': App.quizAnswer(Number(el.dataset.k)); break; // 片尾考一题
+      case 'quiz-skip': this.quizDone(this.settings.autoplay); break;
+      case 'quiz-next': this.quizDone(true); break;
+      case 'quiz-replay': App.quizReplay(); break;
       case 'planet': App.showView('planets'); break;
       case 'song': this.startSong(i); break;
       case 'song-off': this.stopSong(i, true); break;
@@ -599,13 +645,14 @@ const Player = {
     this.pendF = clamp((clientX - r.left) / Math.max(1, r.width), 0, 1);
     this.setProgress(this.els.get(this.idx), this.pendF);
   },
-  seekTo(f) {
+  /** exact：落在那一镜的哪个字上就从哪个字开始（「接着看」用）；不然从那一镜的开头开始（拖进度条：刻度就是分镜） */
+  seekTo(f, exact) {
     const i = this.idx, rt = this.rt.get(i), ep = this.eps[i];
     if (!rt || rt.song || f < 0) return;
     const pos = f * rt.total;
     let k = 0;
     rt.starts.forEach((v, j) => { if (pos >= v) k = j; });
-    if (this.playing && rt.active) this.runScene(i, k, k === rt.scene ? Math.floor(pos - rt.starts[k]) : 0);
+    if (this.playing && rt.active) this.runScene(i, k, (exact || k === rt.scene) ? Math.max(0, Math.floor(pos - rt.starts[k])) : 0);
     else { this.hold(i, true); rt.scene = k; rt.ci = -1; rt.done = false; rt.frozen = true; this.mountStatic(i); } // 暂停中拖进度：原来那一句停掉，画面摆到新的这一镜，恢复时从这里放
   },
 
@@ -646,6 +693,7 @@ const Player = {
   runScene(i, k, from = 0) {
     const rt = this.rt.get(i), el = this.els.get(i), ep = this.eps[i];
     if (!rt || !el) return;
+    if (App.quiz && App.quiz.i === i) App.hideQuiz(i); // 又开始放了（点了重播、拖回去、从题目跳回那一镜）：题目收起来
     this.hold(i, true);
     rt.scene = k; rt.done = false; rt.frozen = false; rt.ci = -1;
     const scene = ep.scenes[k];
@@ -689,11 +737,12 @@ const Player = {
     const rt = this.rt.get(i), el = this.els.get(i);
     if (!rt || !el) return;
     const prev = $('.cap.prev', el), cur = $('.cap.cur', el);
-    if (p < 0) { prev.textContent = ''; cur.textContent = ''; rt.pi = -1; rt.cut = -1; return; }
+    if (p < 0) { prev.textContent = ''; cur.textContent = ''; rt.pi = -1; rt.cut = -1; if (i === this.idx) this.srSay(''); return; }
     const ph = rt.phrases[p];
     if (p !== rt.pi) {
       rt.pi = p; rt.cut = -1;
       prev.textContent = p > 0 ? rt.phrases[p - 1].t : '';
+      if (i === this.idx) this.srSay(ph.t);
       cur.classList.remove('cap-in'); void cur.offsetWidth; cur.classList.add('cap-in');
     }
     const cut = full ? ph.t.length : clamp(ci - ph.s, 0, ph.t.length);
@@ -702,11 +751,18 @@ const Player = {
     cur.innerHTML = `<span class="done">${esc(ph.t.slice(0, cut))}</span><span>${esc(ph.t.slice(cut))}</span>`;
   },
 
+  /** 读屏软件也「听」得到这一句：画面上的字幕是一个字一个字高亮的，读屏要是跟着它念，会碎成一个个单字；这里只在换了一句的时候，把整句放进一条看不见的「朗读区」 */
+  srSay(text) {
+    const el = this.srCap || (this.srCap = document.getElementById('srCap'));
+    if (el && el.textContent !== (text || '')) el.textContent = this.settings.captions ? (text || '') : '';
+  },
+
   /* ---------- 歌曲版：星球黑胶 ---------- */
   /** 在第 i 页进入歌曲版（已暂停时也照常建好界面，等继续时才走） */
   startSong(i) {
     const rt = this.rt.get(i), el = this.els.get(i), ep = this.eps[i], L = ep.lyrics;
     if (!rt || !el || !L || rt.song) return;
+    if (App.quiz && App.quiz.i === i) App.hideQuiz(i);
     this.hold(i, true);
     rt.frozen = false; rt.done = false; rt.ci = -1;
     if (!this.playing) el.classList.remove('paused');

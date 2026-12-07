@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://haorui-harry.github.io/paper-reel/sitemap.xml

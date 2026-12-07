@@ -30,7 +30,7 @@ const VOICE_PRESETS = {
 const Voice = {
   MAX: 400, // 本机最多存这么多段声音；超了就清掉一批
   SAMPLE: '刷论文，像刷短视频一样。这里是宇宙狗，一分钟讲明白一篇论文。',
-  cfg: Object.assign({ on: false, provider: 'siliconflow', baseUrl: VOICE_PRESETS.siliconflow.base, model: VOICE_PRESETS.siliconflow.model, voice: VOICE_PRESETS.siliconflow.voice, apiKey: '', speed: 1 }, store.get('keys:voice', {}) || {}),
+  cfg: store.get('keys:voice', { on: false, provider: 'siliconflow', baseUrl: VOICE_PRESETS.siliconflow.base, model: VOICE_PRESETS.siliconflow.model, voice: VOICE_PRESETS.siliconflow.voice, apiKey: '', speed: 1 }),
   mem: new Map(), // key → { url, at }
   pending: new Map(), // key → Promise
   warnAt: 0,

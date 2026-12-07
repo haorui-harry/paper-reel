@@ -87,11 +87,69 @@ function splitPhrases(text) {
   return out.filter((p) => p.t);
 }
 
-/** 本地存储（带前缀） */
+/** 存着的和默认值是不是同一种东西：该是清单的成了文字、该是字典的成了数字，就是坏了 */
+function shapeOK(v, d) {
+  if (d === null || d === undefined) return true; // 调用的人自己核对
+  if (Array.isArray(d)) return Array.isArray(v);
+  if (typeof d === 'object') return !!v && typeof v === 'object' && !Array.isArray(v);
+  return v === null || v === undefined || typeof v === typeof d;
+}
+/** 对着默认值核对一遍（这个对象是刚从本机读出来的，改它不碍事）：类型不对的字段换回默认值；老版本存的时候还没有的字段（默认值里有、存的里没有）补上默认值。
+ *  默认值里没有的字段原样留着——以后新加的，老版本的页面读到也不动 */
+function mend(v, d) {
+  for (const k of Object.keys(d)) {
+    if (!Object.prototype.hasOwnProperty.call(v, k)) { v[k] = JSON.parse(JSON.stringify(d[k])); continue; }
+    const dv = d[k];
+    if (dv !== null && typeof dv === 'object') { if (!shapeOK(v[k], dv)) v[k] = JSON.parse(JSON.stringify(dv)); else if (!Array.isArray(dv)) mend(v[k], dv); }
+    else if (v[k] !== null && v[k] !== undefined && typeof v[k] !== typeof dv) v[k] = dv;
+  }
+  return v;
+}
+/** 一张「编号 → 值」的表，只留值对得上的那些（点赞、追更是「有就是真」，看过的记录是时间） */
+function mapOf(v, ok) {
+  const o = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return o;
+  for (const k of Object.keys(v)) { const x = v[k]; if (ok(x, k) && k !== '__proto__' && k !== 'constructor') o[k] = x; }
+  return o;
+}
+
+/** 本地存储（带前缀）。读的时候会核对形状；读不出来的先留个底，再从头开始——不让一份坏数据把整个页面拖白 */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('cosmodog:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  /** 返回有没有存上：浏览器的地方满了会存不上，调用的人要知道 */
-  set(k, v) { try { localStorage.setItem('cosmodog:' + k, JSON.stringify(v)); return true; } catch (e) { this.full = true; return false; } },
+  bad: [], // 这次打开页面时发现读不出来的：[{ key, at }]，页面打开完说一声
+  told: 0,
+  fullTold: false, // 「地方不够、没存上」说过了
+  NAMES: { likes: '点赞过', saved: '稍后看', follows: '追更的星球', watched: '看过的记录', qhist: '搜过的词', streak: '连续天数', settings: '观看设置', reco: '推荐记录', works: '我的作品', 'studio-draft': '创作舱的稿子', learn: '学习记录', 'music:pending': '等着的那首歌', profile: '署名', voiceURI: '系统声音', 'studio:gate': '出片前的样片设置', 'keys:llm': '文本模型的 Key', 'keys:video': '视频模型的 Key', 'keys:music': '歌曲模型的 Key', 'keys:voice': '真人声的 Key' },
+  name(k) { return this.NAMES[k] || '本机数据'; },
+  get(k, d) {
+    let raw;
+    try { raw = localStorage.getItem('cosmodog:' + k); } catch (e) { return d; }
+    if (raw == null) return d;
+    let v;
+    try { v = JSON.parse(raw); } catch (e) { return this.drop(k, raw, d); }
+    if (v === null || v === undefined) return d; // 存过一次「没有」：就当没有，不算坏
+    if (!shapeOK(v, d)) return this.drop(k, raw, d);
+    return d && typeof d === 'object' && !Array.isArray(d) ? mend(v, d) : v;
+  },
+  /** 整份读不出来的：留底、记下来，并且把原来那份拿掉——不然每打开一次页面都要再说一遍 */
+  drop(k, raw, d) { const out = this.quarantine(k, raw, d); try { localStorage.removeItem('cosmodog:' + k); } catch (e) { /* 拿不掉就算了 */ } return out; },
+  /** 读不出来的那一份先留个底（最多 5 份，做备份时会带上），再从头开始。
+   *  part：整份还能用、只是有几条不完整的（比如作品清单里坏掉的几集），带上丢了几条 */
+  quarantine(k, raw, d, part) {
+    if (!this.bad.some((b) => b.key === k)) this.bad.push({ key: k, at: Date.now(), part: part || 0 });
+    if (/^keys:/.test(k)) return d; // 坏的正好是 Key：不留底（备份文件里不能有 Key），说一声、从头填就是了
+    try {
+      const cut = String(typeof raw === 'string' ? raw : JSON.stringify(raw)).slice(0, 200000);
+      let had;
+      try { had = JSON.parse(localStorage.getItem('cosmodog:bad') || '[]'); } catch (e) { had = []; } // 留底的那一份自己坏了：重新留
+      if (!Array.isArray(had)) had = [];
+      if (!had.some((b) => b && b.key === k && b.raw === cut)) { had.unshift({ key: k, at: Date.now(), raw: cut }); localStorage.setItem('cosmodog:bad', JSON.stringify(had.slice(0, 5))); }
+    } catch (e) { /* 留不住就算了 */ }
+    return d;
+  },
+  /** 地方不够、没存上：说一声（一次打开页面只说一次） */
+  sayFull() { if (this.fullTold) return; this.fullTold = true; toast('浏览器给这台设备存东西的地方不够了：这次的改动没能存上。到「我的 → 本机空间」看看能清什么', 7000); },
+  /** 返回有没有存上：浏览器的地方满了会存不上，调用的人要知道。quiet：这一份存不上由调用的人自己说 */
+  set(k, v, quiet) { try { localStorage.setItem('cosmodog:' + k, JSON.stringify(v)); return true; } catch (e) { this.full = true; if (!quiet) this.sayFull(); return false; } },
 };
 
 function toast(msg, ms = 2200) {
@@ -142,6 +200,9 @@ const ICONS = {
   external: L('<path d="M14 5h5v5M19 5l-8 8M10 6H8a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-2"/>'),
   film: L('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M3.5 15h17M8 4.5V9M16 4.5V9M8 19.5V15M16 19.5V15"/>'),
   download: L('<path d="M12 4v11M7.5 11l4.5 4.5L16.5 11M5 19.5h14"/>'),
+  trash: L('<path d="M5 7h14M10 7V4.8h4V7M7 7l.9 13h8.2L17 7M10 11v5.5M14 11v5.5"/>'),
+  card: L('<rect x="5.5" y="3" width="13" height="18" rx="2.6"/><circle cx="10" cy="9.5" r="1.4"/><path d="M6.5 17l4-4 3 3 2-2 2 2"/>'),
+  quote: L('<path d="M5.5 15.5a3.3 3.3 0 1 1 3-3.3c0 3-1.4 5-4 6"/><path d="M14 15.5a3.3 3.3 0 1 1 3-3.3c0 3-1.4 5-4 6"/>'),
   // 实心（操作栏、标签栏）
   play: F('<path d="M8 5.3v13.4a1 1 0 0 0 1.52.86l11-6.7a1 1 0 0 0 0-1.72l-11-6.7A1 1 0 0 0 8 5.3z"/>'),
   heart: F('<path d="M12 20.7c-.3 0-.6-.1-.8-.3C7.6 17.5 2.9 13.7 2.4 9.6 2 6.3 4.4 3.6 7.4 3.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.7 5 6-.5 4.1-5.2 7.9-8.8 10.8-.2.2-.5.3-.8.3z"/>'),
@@ -185,3 +246,51 @@ function orb(album, cls = '') {
 }
 
 const LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><use href="#logo"/></svg>';
+
+/** 用到才加载的程序（创作舱那一大块，250 多 KB）：第一屏用不到，等真要用的时候再下来，首次打开能快一截。
+ *  来过一次之后 Composer、Export、Studio 就都在了；没加载成（网络断了）的话，下一次要用的时候再试 */
+const Lazy = {
+  done: {}, pending: {}, here: {}, // here：这个文件已经加载成功过。中途断了重试的时候不用再来一遍——同一个脚本跑两遍会报「重复定义」
+  /** 按顺序加载一组脚本（后面的要用到前面的）。同一段时间里叫几次，都只加载一遍 */
+  load(name, files) {
+    if (this.done[name]) return Promise.resolve();
+    if (!this.pending[name]) {
+      this.pending[name] = files.filter((src) => !this.here[src]).reduce((p, src) => p.then(() => new Promise((yes, no) => {
+        const s = document.createElement('script');
+        s.src = src; s.async = false;
+        s.onload = () => { this.here[src] = true; yes(); };
+        s.onerror = () => no(new Error('没加载出来：' + src));
+        document.head.appendChild(s);
+      })), Promise.resolve()).then(() => { this.done[name] = true; delete this.pending[name]; }, (e) => { delete this.pending[name]; throw e; });
+    }
+    return this.pending[name];
+  },
+  has(name) { return !!this.done[name]; },
+  /** 创作舱：合成成片、导出、页面。顺序和原先写在 index.html 里的一样（离线缓存里也照旧预存着这几份） */
+  studio() { return this.load('studio', ['js/compose.js', 'js/export.js', 'js/studio.js']); },
+};
+
+/** 把一块画面里的样式动画直接摆到「画完」的样子：预览里要的是静帧，不放动画；页面在后台时浏览器不出帧，也不能等动画自己走完。
+ *  入场动画的终值写进行内样式（虚线描边这类不靠动画就画不出来的元素，必须补上终值） */
+function settleAnims(root) {
+  const end = new Map();
+  root.getAnimations({ subtree: true }).forEach((a) => {
+    const fx = a.effect, el = fx && fx.target, last = fx ? fx.getKeyframes().slice(-1)[0] : null;
+    if (!el || !last) return;
+    const m = end.get(el) || {};
+    Object.keys(last).forEach((k) => { if (!['offset', 'computedOffset', 'easing', 'composite'].includes(k)) m[k] = last[k]; });
+    end.set(el, m);
+  });
+  end.forEach((props, el) => Object.entries(props).forEach(([k, v]) => el.style.setProperty(k, v)));
+}
+
+/** 焦点停得上去吗：看不见的、关掉的、被隔开的、折起来没展开的（<details> 没打开）里面的，都停不上去。
+ *  折叠块里面的东西是「有位置、却停不上焦点」——只看有没有位置会算错 */
+function canFocus(el) {
+  if (!el || el.disabled || el.tabIndex < 0 || !el.getClientRects().length || el.closest('[hidden], [inert]')) return false;
+  for (let d = el.closest('details'); d; d = d.parentElement ? d.parentElement.closest('details') : null) {
+    const sum = el.closest('summary');
+    if (!d.open && !(sum && sum.parentElement === d)) return false;
+  }
+  return !el.checkVisibility || el.checkVisibility({ visibilityProperty: true });
+}

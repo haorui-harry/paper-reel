@@ -118,7 +118,7 @@ const Render = {
   settle(slide) {
     if (this.runner && this.runner.finish) { try { this.runner.finish(); } catch (e) { /* ignore */ } }
     else this.stopRunner();
-    Studio.settle(slide);
+    settleAnims(slide);
     this.el.classList.add('pv-still');
     this.done = true;
     document.documentElement.dataset.cosmodog = 'rendered:' + this.current.id + ':' + this.current.scene;

@@ -14,13 +14,14 @@
   <meta property="og:site_name" content="宇宙狗 · 论文串烧">
   <meta property="og:title" content="宇宙狗 · 论文串烧 — 刷论文，像刷短视频一样">
   <meta property="og:description" content="一个方向一颗星球，一篇论文一集。一分钟讲明白一篇 AI 论文，再把它唱成一首歌。">
-  <meta property="og:image" content="og/default.jpg">
+  <meta property="og:image" content="https://haorui-harry.github.io/paper-reel/og/default.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="宇宙狗 · 论文串烧" href="feed.xml">
   <link rel="preload" href="vendor/fonts/space-grotesk-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/depth.css">
@@ -113,7 +114,11 @@
           <h1>星球</h1>
           <p>一个方向一颗星球，一篇论文一集。挑一颗降落。</p>
         </div>
-        <label class="search"><span data-icon="search" data-size="18"></span><input id="q" type="search" placeholder="搜论文或标签，比如 attention" aria-label="搜索论文" autocomplete="off"></label>
+        <div class="page-tools">
+          <label class="search"><span data-icon="search" data-size="18"></span><input id="q" type="search" placeholder="搜论文、标签或术语，比如 attention" aria-label="搜索论文" autocomplete="off"></label>
+          <button class="ghost-b" id="btnGlossary" type="button"><span data-icon="doc" data-size="18"></span>术语表</button>
+          <button class="ghost-b" id="btnUnseen" type="button" aria-pressed="false" title="把刷过的集先藏起来">只看没刷过的</button>
+        </div>
       </header>
       <div id="searchRes" class="search-res" hidden></div>
       <div id="planetGrid" class="planet-grid"></div>
@@ -217,9 +222,12 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="srCap" class="sr-only" aria-live="polite" aria-atomic="true"></div> <!-- 这一刻解说的那一句：给读屏软件念的（眼睛看不见） -->
 
   <script src="js/util.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/glossary.js"></script>
+  <script src="js/learn.js"></script>
   <script src="js/episodes/llm.js"></script>
   <script src="js/episodes/paint.js"></script>
   <script src="js/episodes/today.js"></script>
@@ -234,6 +242,7 @@
   <script src="js/share-pages.js"></script>
   <script src="js/reco.js"></script>
   <script src="js/packs.js"></script>
+  <script src="js/card.js"></script>
   <script src="js/tts.js"></script>
   <script src="js/bgm.js"></script>
   <script src="js/scenes.js"></script>
@@ -241,8 +250,7 @@
   <script src="js/space.js"></script>
   <script src="js/creator.js"></script>
   <script src="js/voice.js"></script>
-  <script src="js/compose.js"></script>
-  <script src="js/studio.js"></script>
+  <!-- 创作舱那一块（js/compose.js、js/export.js、js/studio.js，250 多 KB）第一屏用不到：进创作舱时才加载，见 util.js 里的 Lazy。顺序和离线缓存里照旧预存 -->
   <script src="js/render.js"></script>
   <script src="js/app.js"></script>
   <script src="js/depth.js"></script>

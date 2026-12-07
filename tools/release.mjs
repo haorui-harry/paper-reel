@@ -5,21 +5,25 @@
  * 改过内容或代码之后、上线之前运行一次：
  *
  *   node tools/release.mjs                            本机预览用：卡片图写相对地址
- *   node tools/release.mjs --base https://你的域名/    上线用：卡片图写绝对地址，贴到微信 / QQ / X 里才显示预览图
+ *   node tools/release.mjs --base https://你的域名/    上线用：分享页和首页的卡片图写绝对地址（贴到微信 / QQ / X 里才显示预览图），
+ *                                                      再生成订阅源、论文清单、sitemap 和 robots.txt
  *   node tools/release.mjs --check                     只检查 sw.js 是不是最新的（改了文件却忘了重新运行，它会报错）
  *
- * 它做三件事：
+ * 它做四件事：
  *   1. 每一集生成一个分享页 ep/<id>.html —— 贴到聊天里有标题、简介和卡片图，
- *      人点开会跳回 app 的 #/ep/<id>；卡片图 og/<id>.jpg 由 tools/build_cards.py 画（需要 Pillow）
+ *      人点开会跳回 app 的 #/ep/<id>（链接里带着 #at=<秒> 的，接着传过去，从那一镜开始播）；
+ *      卡片图 og/<id>.jpg 由 tools/build_cards.py 画（需要 Pillow），右下角写站点的地址；首页的卡片图地址也跟着换成绝对的
  *   2. 生成 js/share-pages.js：告诉 app 哪些集有分享页，复制链接时优先用它
- *   3. 生成 sw.js：离线缓存的文件清单，版本号是这些文件内容的哈希（内容一变，缓存自动换新）
+ *   3. 带了 --base 才做：给机器读的清单（tools/feeds.mjs）—— 订阅源 feed.xml、论文清单 feed-papers.json、
+ *      sitemap.xml、robots.txt，再往每个分享页里放一段结构化信息（schema.org）。清单里的地址必须是站点的绝对地址，所以不给 --base 不生成
+ *   4. 生成 sw.js：离线缓存的文件清单，版本号是这些文件内容的哈希（内容一变，缓存自动换新）
  * ============================================================ */
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { loadContent } from './lib/content.mjs';
+import { loadData, buildRss, buildJson, buildSitemap, jsonLd } from './feeds.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -29,13 +33,25 @@ const CHECK = argv.includes('--check'); // 只检查 sw.js 是不是最新的：
 const imgUrl = (p) => (BASE ? BASE + p : '../' + p);
 
 /* ---------- 读出全部剧集（星球文件 + 每日更新包） ---------- */
-const { ALBUMS, EPISODES } = loadContent(ROOT);
-const list = EPISODES.map((ep) => { const a = ALBUMS[ep.album]; return { id: ep.id, title: ep.title_zh, evidence: ep.evidence, album: a.title, color: a.color, color2: a.color2, planet: a.planet, ep: ep.ep, secs: Math.round(ep.scenes.reduce((s, x) => s + x.n.length / 4.4 + 0.7, 0)) /* = Data.estSeconds */, lyrics: !!ep.lyrics, venue: ep.venue || '', year: ep.year, tags: ep.tags || [] }; });
+const DATA = loadData(ROOT); // 和网页上看到的完全一致：只收能播的集、只收最近几天的更新包，重名的只认先来的
+const { episodes: EPISODES, albums: ALBUMS, estSeconds } = DATA;
+const list = EPISODES.map((ep) => { const a = ALBUMS[ep.album]; return { id: ep.id, title: ep.title_zh, evidence: ep.evidence, album: a.title, color: a.color, color2: a.color2, planet: a.planet, ep: ep.ep, secs: Math.round(estSeconds(ep)) /* 和网页上算的一模一样 */, lyrics: !!ep.lyrics, venue: ep.venue || '', year: ep.year, tags: ep.tags || [] }; });
+
+/* ---------- 给机器读的清单（tools/feeds.mjs）：地址要写站点的绝对地址，所以带了 --base 才做 ---------- */
+const now = new Date();
+const feeds = BASE && !CHECK ? {
+  rss: buildRss({ ...DATA, base: BASE, now }),
+  json: JSON.stringify(buildJson({ ...DATA, base: BASE, generatedAt: now }), null, 1),
+  sitemap: buildSitemap({ base: BASE, episodes: EPISODES, files: ['feed.xml', 'feed-papers.json'], lastmod: now }),
+} : null;
+/** 分享页 <head> 里的结构化信息（schema.org）：搜索引擎认得这是一集多长的讲解、讲的是哪篇论文 */
+const ldOf = (ep) => (feeds ? jsonLd(ep, { albums: ALBUMS, base: BASE, thumbnail: cards ? 'og/' + ep.id + '.jpg' : '', estSeconds }).html : '');
 
 /* ---------- 卡片图 ---------- */
 let cards = false;
 if (!argv.includes('--no-cards') && !CHECK) {
-  const host = BASE ? new URL(BASE).host : '';
+  const at = BASE ? new URL(BASE) : null;
+  const host = at ? at.host + at.pathname.replace(/\/+$/, '') : ''; // 站点放在子目录里时（比如 GitHub Pages 的项目页）连路径一起写：只写域名会找错地方
   const py = spawnSync('python3', [join(ROOT, 'tools/build_cards.py')], { input: JSON.stringify({ outDir: 'og', host, eps: [{ id: 'default', title: '宇宙狗 · 论文串烧', evidence: '把 AI 论文做成一分钟的竖屏讲解，外加一首歌。一个方向一颗星球，一篇论文一集，上滑连刷。', album: '刷论文，像刷短视频一样', color: '#D8FF3E', color2: '#9DB520', planet: ['#F6FFD0', '#B9E62A', '#62740A'], ep: 1, secs: 60, lyrics: true, venue: '' }, ...list] }), encoding: 'utf8', maxBuffer: 1 << 26 });
   if (py.status === 0) cards = true;
   else console.log(`! 卡片图没有生成（${(py.stderr || py.stdout || '').trim().split('\n').pop() || 'python3 / Pillow 不可用'}），分享页照样能用，只是没有配图。\n  装好 Pillow 后重新运行：pip3 install Pillow`);
@@ -43,7 +59,7 @@ if (!argv.includes('--no-cards') && !CHECK) {
 
 /* ---------- 分享页 ---------- */
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const page = (ep) => `<!doctype html>
+const page = (ep, ld = '') => `<!doctype html>
 <!-- 由 tools/release.mjs 生成，不要手改。贴出链接时，聊天软件读的是这一页；人打开会跳回 app。 -->
 <html lang="zh-CN">
 <head>
@@ -63,7 +79,7 @@ ${cards ? `<meta property="og:image" content="${esc(imgUrl('og/' + ep.id + '.jpg
 ` : ''}<meta name="twitter:card" content="${cards ? 'summary_large_image' : 'summary'}">
 <meta name="twitter:title" content="${esc(ep.title)}">
 <meta name="twitter:description" content="${esc(ep.evidence)}">
-<link rel="icon" href="../assets/logo.svg">
+${ld}<link rel="icon" href="../assets/logo.svg">
 <style>
   html, body { margin: 0; min-height: 100%; background: #05060F; color: #F0F3FF; font: 16px/1.7 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
   main { box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 28px 20px 48px; }
@@ -80,15 +96,31 @@ ${cards ? `<meta property="og:image" content="${esc(imgUrl('og/' + ep.id + '.jpg
   <p>${esc(ep.evidence)} ${ep.secs} 秒讲明白${ep.lyrics ? '，还有一首歌' : ''}。${ep.venue ? esc(ep.venue) : ''}</p>
   <a id="go" href="../#/ep/${esc(ep.id)}">打开宇宙狗，刷这一集</a>
 </main>
-<script>location.replace('../#/ep/${esc(ep.id)}');</script>
+<script>var at = /[#&?]at=(\\d{1,6})/.exec(location.hash + '&' + location.search), tail = at ? '/at/' + at[1] : ''; document.getElementById('go').href = '../#/ep/${esc(ep.id)}' + tail; location.replace('../#/ep/${esc(ep.id)}' + tail);</script>
 </body>
 </html>
 `;
 if (!CHECK) { // --check 只检查，不改任何文件
 rmSync(join(ROOT, 'ep'), { recursive: true, force: true }); // 旧分享页（已经下架的集）一并清掉
 mkdirSync(join(ROOT, 'ep'), { recursive: true });
-for (const ep of list) writeFileSync(join(ROOT, 'ep', ep.id + '.html'), page(ep));
+EPISODES.forEach((ep, i) => writeFileSync(join(ROOT, 'ep', ep.id + '.html'), page(list[i], ldOf(ep))));
 for (const f of existsSync(join(ROOT, 'og')) ? readdirSync(join(ROOT, 'og')) : []) if (f.endsWith('.jpg') && f !== 'default.jpg' && !list.some((ep) => ep.id === f.slice(0, -4))) rmSync(join(ROOT, 'og', f));
+}
+
+/* ---------- 订阅源、论文清单、sitemap、robots ---------- */
+if (feeds) {
+  writeFileSync(join(ROOT, 'feed.xml'), feeds.rss);
+  writeFileSync(join(ROOT, 'feed-papers.json'), feeds.json);
+  writeFileSync(join(ROOT, 'sitemap.xml'), feeds.sitemap);
+  writeFileSync(join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${BASE}sitemap.xml\n`);
+}
+
+/* ---------- 首页的卡片图 ---------- */
+// 聊天软件读的是图片的完整地址：带 --base 时把首页的 og:image 换成站点的绝对地址；不带时换回相对地址（本机预览）
+if (!CHECK) {
+  const file = join(ROOT, 'index.html'), html = readFileSync(file, 'utf8');
+  const out = html.replace(/(<meta property="og:image" content=")[^"]*(")/, (m, a, b) => a + (BASE ? BASE + 'og/default.jpg' : 'og/default.jpg') + b);
+  if (out !== html) writeFileSync(file, out);
 }
 
 /* ---------- share-pages.js ---------- */
@@ -172,4 +204,5 @@ self.addEventListener('fetch', (e) => {
 });
 `);
 console.log(`分享页 ${list.length} 个（ep/<id>.html）${cards ? '，卡片图已生成' : '，卡片图未生成'}；sw.js 版本 ${VERSION}，离线可用文件 ${CORE.length} 个`);
-if (!BASE) console.log('提醒：没带 --base，卡片图是相对地址，贴到微信 / QQ / X 里不会显示预览图。上线前请这样重新生成：node tools/release.mjs --base https://你的域名/');
+if (feeds) console.log(`订阅源 feed.xml（最新 ${(feeds.rss.match(/<item>/g) || []).length} 集）、论文清单 feed-papers.json（${EPISODES.length} 集）、sitemap.xml、robots.txt 已生成；分享页里放了结构化信息`);
+else console.log('提醒：没带 --base —— 卡片图是相对地址（贴到微信 / QQ / X 里不会显示预览图），订阅源、论文清单、sitemap 也没有生成。上线前请这样重新生成：node tools/release.mjs --base https://你的域名/');
